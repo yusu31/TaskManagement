@@ -69,79 +69,56 @@ flowchart LR
 
 ### 概要
 
+> **現在の実装**（Phase 1〜3の一部が完了した状態）
+
 | テーブル | 日本語名 | 説明 |
 |----------|----------|------|
-| columns | カラム | 「Todo」「進行中」「完了」などの列 |
-| cards | カード | 各タスク |
-| labels | ラベル | 色ラベル（Phase 3） |
-| card_labels | カード×ラベル | カードとラベルの対応（中間テーブル） |
-| checklist_items | チェックリスト | カード内のサブタスク（Phase 3） |
+| tasks | タスク | カード1枚分のデータ。カラムは `status` フィールドで区別する |
+| task_labels | タスクラベル | 1つのタスクに複数のラベル文字列を紐付ける（@ElementCollection） |
+
+> カラム（列）は固定3種（未着手 / 進行中 / 完了）として `tasks.status` で管理する。
+> 将来的に動的カラムを実装する場合は `columns` テーブルを追加予定。
 
 ### ER図
 
 ```mermaid
 erDiagram
-    columns {
-        string  id          PK  "例: col-1"
-        string  title           "カラム名"
-        int     position        "表示順（左から何番目か）"
-        datetime created_at     "作成日時"
+    tasks {
+        bigint      id          PK  "自動採番"
+        varchar     title           "タスク名（必須）"
+        text        description     "説明文（任意）"
+        varchar     priority        "優先度: HIGH / MEDIUM / LOW"
+        varchar     status          "進捗: TODO / IN_PROGRESS / DONE"
+        integer     position        "カラム内の表示順（未使用・将来用）"
+        date        due_date        "期限日（任意）"
+        timestamp   created_at      "作成日時（自動設定）"
+        timestamp   updated_at      "更新日時（自動更新）"
     }
 
-    cards {
-        string  id          PK  "例: card-1"
-        string  column_id   FK  "どのカラムに属するか"
-        string  title           "タスク名"
-        text    description     "説明文（Phase 2）"
-        date    due_date        "期限日（Phase 2）"
-        int     position        "カラム内の表示順"
-        datetime created_at     "作成日時"
+    task_labels {
+        bigint  task_id     FK  "どのタスクに属するか"
+        varchar label           "ラベル文字列（例: 重要）"
     }
 
-    labels {
-        string  id          PK  "例: label-1"
-        string  name            "ラベル名（例: 重要）"
-        string  color           "色コード（例: #FF6B6B）"
-    }
-
-    card_labels {
-        string  card_id     FK  "カードのid"
-        string  label_id    FK  "ラベルのid"
-    }
-
-    checklist_items {
-        string  id          PK  "例: item-1"
-        string  card_id     FK  "どのカードに属するか"
-        string  text            "チェック項目のテキスト"
-        boolean is_checked      "チェック済みかどうか"
-        int     position        "表示順"
-    }
-
-    columns      ||--o{ cards           : "1つのカラムに複数のカードが入る"
-    cards        ||--o{ checklist_items : "1つのカードに複数のチェック項目が入る"
-    cards        }o--o{ labels          : "カードは複数ラベルを持てる（多対多）"
-    card_labels  }|--||  cards          : ""
-    card_labels  }|--||  labels         : ""
+    tasks ||--o{ task_labels : "1つのタスクに複数のラベルを付けられる"
 ```
 
-### 多対多（N:M）について
+### ラベルの持ち方について
 
-カードとラベルは「多対多」の関係。
+ラベルは独立したテーブルではなく、`@ElementCollection` で文字列のリストとして `task_labels` テーブルに格納する。
 
 ```
-カード「課題を終わらせる」→ ラベル「重要」「スクール」
-カード「買い物する」       → ラベル「重要」
-
-ラベル「重要」 → カード「課題を終わらせる」「買い物する」
+タスク「課題を終わらせる」→ ラベル "重要", "スクール"
+タスク「買い物する」       → ラベル "重要"
 ```
 
-1つの表では表現できないため、`card_labels` という**中間テーブル**を挟む。
+| task_id | label  |
+|---------|--------|
+| 1       | 重要   |
+| 1       | スクール |
+| 2       | 重要   |
 
-| card_id | label_id |
-|---------|----------|
-| card-1  | label-1  |
-| card-1  | label-2  |
-| card-2  | label-1  |
+ラベルの色設定はフロントエンドの `localStorage` で管理する（DBには色情報を保存しない）。
 
 ---
 
@@ -149,42 +126,56 @@ erDiagram
 
 フロントエンドとバックエンドのやりとりを定義する。
 
-### カラム
+### タスク
 
 | メソッド | エンドポイント | 処理 |
 |----------|----------------|------|
-| GET | `/api/columns` | カラム一覧を取得（カード含む） |
-| POST | `/api/columns` | カラムを新規作成 |
-| PATCH | `/api/columns/:id` | カラム名・順番を更新 |
-| DELETE | `/api/columns/:id` | カラムを削除（カードも削除） |
+| GET | `/api/tasks` | タスク一覧を取得 |
+| GET | `/api/tasks/{id}` | 指定IDのタスクを取得 |
+| GET | `/api/tasks/search?q=&status=&priority=` | 条件でタスクを絞り込み |
+| POST | `/api/tasks` | タスクを新規作成（201 Created） |
+| PUT | `/api/tasks/{id}` | タスクを更新（200 OK） |
+| DELETE | `/api/tasks/{id}` | タスクを削除（204 No Content） |
 
-### カード
-
-| メソッド | エンドポイント | 処理 |
-|----------|----------------|------|
-| POST | `/api/cards` | カードを新規作成 |
-| PATCH | `/api/cards/:id` | カードの内容・所属カラム・順番を更新 |
-| DELETE | `/api/cards/:id` | カードを削除 |
-
-### レスポンス例（GET /api/columns）
+### レスポンス例（GET /api/tasks）
 
 ```json
 [
   {
-    "id": "col-1",
-    "title": "Todo",
-    "position": 0,
-    "cards": [
-      {
-        "id": "card-1",
-        "title": "スクールの課題を終わらせる",
-        "description": "",
-        "due_date": null,
-        "position": 0
-      }
-    ]
+    "id": 1,
+    "title": "スクールの課題を終わらせる",
+    "description": "第5回課題の提出",
+    "priority": "HIGH",
+    "status": "TODO",
+    "position": null,
+    "dueDate": "2026-05-31",
+    "labels": ["重要", "スクール"],
+    "createdAt": "2026-05-18T10:00:00",
+    "updatedAt": "2026-05-18T10:00:00"
   }
 ]
+```
+
+### リクエスト例（POST /api/tasks）
+
+```json
+{
+  "title": "買い物する",
+  "description": null,
+  "priority": "LOW",
+  "status": "TODO",
+  "dueDate": null,
+  "labels": ["日用品"]
+}
+```
+
+### バリデーションエラー例（400 Bad Request）
+
+```json
+{
+  "title": "タイトルは必須です",
+  "priority": "優先度は HIGH, MEDIUM, LOW のいずれかを指定してください"
+}
 ```
 
 ---
@@ -193,14 +184,15 @@ erDiagram
 
 | レイヤー | 技術 | 役割 |
 |----------|------|------|
-| フロントエンド | React + Vite | 画面の描画 |
-| バックエンド | Node.js + Express | APIサーバー |
-| データベース | PostgreSQL | データの永続化 |
-| ORM | Prisma | JavaScriptからDBを操作する |
+| フロントエンド | React 19 + Vite + TypeScript | 画面の描画 |
+| バックエンド | Java 21 + Spring Boot 3 | REST APIサーバー |
+| データベース | PostgreSQL 16 | データの永続化 |
+| ORM | Spring Data JPA (Hibernate) | JavaからDBを操作する |
+| コンテナ | Docker / docker-compose | DB環境の再現 |
 | バージョン管理 | Git / GitHub | コード管理 |
 
 ### なぜこの構成か
 
-- **Node.js + Express**：JavaScriptのままバックエンドを書けるため、フロントとの言語の切り替えが不要
+- **Spring Boot**：Java REST APIの業界標準。アノテーション中心で設定が少なく始めやすい
 - **PostgreSQL**：業界標準のリレーショナルDB。無料で使えて実績が豊富
-- **Prisma**：SQLを直接書かずに、JavaScriptでDBを操作できる。型安全で初学者にもミスが少ない
+- **Spring Data JPA**：SQLを最小限に抑えてDBを操作できる。エンティティクラスとテーブルを対応付ける
