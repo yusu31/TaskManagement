@@ -1,6 +1,7 @@
 package com.raisetech.taskmanagement.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -20,17 +21,19 @@ public class Task {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    private String priority;
+    // @Enumerated(EnumType.STRING) = DBにはEnum名の文字列（"HIGH" 等）で保存する
+    @Enumerated(EnumType.STRING)
+    private Priority priority;
 
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private Status status;
 
     private Integer position;
 
     private LocalDate dueDate;
 
-    // @ElementCollection = 1つのタスクに複数のラベルを持たせるための設定
-    // FetchType.EAGER = タスクを取得するとき、ラベルも一緒に取得する
-    // @CollectionTable = ラベル専用テーブル（task_labels）を自動作成する
+    // @BatchSize = ラベル取得のN+1問題を軽減する。100件分のタスクのラベルを1回のSQLでまとめて取得する
+    @BatchSize(size = 100)
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "task_labels", joinColumns = @JoinColumn(name = "task_id"))
     @Column(name = "label")
@@ -61,11 +64,11 @@ public class Task {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
 
-    public String getPriority() { return priority; }
-    public void setPriority(String priority) { this.priority = priority; }
+    public Priority getPriority() { return priority; }
+    public void setPriority(Priority priority) { this.priority = priority; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public Status getStatus() { return status; }
+    public void setStatus(Status status) { this.status = status; }
 
     public Integer getPosition() { return position; }
     public void setPosition(Integer position) { this.position = position; }

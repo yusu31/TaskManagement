@@ -1,5 +1,7 @@
 package com.raisetech.taskmanagement.repository;
 
+import com.raisetech.taskmanagement.entity.Priority;
+import com.raisetech.taskmanagement.entity.Status;
 import com.raisetech.taskmanagement.entity.Task;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +20,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             ORDER BY t.position ASC NULLS LAST
             """)
     List<Task> searchTasks(@Param("q") String q,
-                           @Param("status") String status,
-                           @Param("priority") String priority);
+                           @Param("status") Status status,
+                           @Param("priority") Priority priority);
 }
