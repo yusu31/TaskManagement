@@ -5,21 +5,32 @@
 | 項目 | 内容 |
 |------|------|
 | 作成日 | 2026-05-11 |
-| バージョン | 1.0 |
+| バージョン | 2.0 |
 | 作成者 | yusu |
-| ステータス | 作成中 |
+| ステータス | 更新中 |
+
+---
+
+## 改訂履歴
+
+| バージョン | 日付 | 変更者 | 変更内容 |
+|-----------|------|--------|---------|
+| 1.0 | 2026-05-11 | yusu | 初版作成（columns/cards 構成） |
+| 2.0 | 2026-05-18 | yusu | 実装に合わせて tasks/task_labels 構成に更新 |
 
 ---
 
 ## 1. テーブル一覧
 
+> **現在の実装**（Spring Boot + JPA による自動生成）
+
 | テーブル | 日本語名 | 説明 |
 |----------|----------|------|
-| columns | カラム | 「Todo」「進行中」「完了」などの列 |
-| cards | カード | 各タスク |
-| labels | ラベル | 色ラベル（Phase 3） |
-| card_labels | カード×ラベル | カードとラベルの対応（中間テーブル） |
-| checklist_items | チェックリスト | カード内のサブタスク（Phase 3） |
+| tasks | タスク | カード1枚のデータ。カラム（列）は `status` フィールドで区別する |
+| task_labels | タスクラベル | 1つのタスクに複数のラベル文字列を紐付ける |
+
+> カラム（列）は「未着手 / 進行中 / 完了」の3種を固定で持ち、`tasks.status` で管理する。
+> 将来的に動的なカラム追加が必要になった場合は `columns` テーブルの追加を検討する。
 
 ---
 
@@ -27,172 +38,89 @@
 
 ```mermaid
 erDiagram
-    columns {
-        bigint  id          PK  "自動採番（1, 2, 3...）"
-        string  title           "カラム名"
-        int     position        "表示順（左から何番目か）"
-        datetime created_at     "作成日時"
+    tasks {
+        bigint      id          PK  "自動採番（1, 2, 3...）"
+        varchar     title           "タスク名（必須・255文字以内）"
+        text        description     "説明文（任意）"
+        varchar     priority        "優先度: HIGH / MEDIUM / LOW（デフォルト MEDIUM）"
+        varchar     status          "進捗: TODO / IN_PROGRESS / DONE（デフォルト TODO）"
+        integer     position        "カラム内の表示順（将来用・現在は未使用）"
+        date        due_date        "期限日（任意）"
+        timestamp   created_at      "作成日時（INSERT時に自動設定）"
+        timestamp   updated_at      "更新日時（UPDATE時に自動更新）"
     }
 
-    cards {
-        bigint  id          PK  "自動採番（1, 2, 3...）"
-        bigint  column_id   FK  "どのカラムに属するか"
-        string  title           "タスク名"
-        text    description     "説明文（Phase 2）"
-        date    due_date        "期限日（Phase 2）"
-        int     position        "カラム内の表示順"
-        datetime created_at     "作成日時"
+    task_labels {
+        bigint  task_id     FK  "どのタスクに属するか（tasks.id）"
+        varchar label           "ラベル文字列（例: 重要）"
     }
 
-    labels {
-        bigint  id          PK  "自動採番（1, 2, 3...）"
-        string  name            "ラベル名（例: 重要）"
-        string  color           "色コード（例: #FF6B6B）"
-    }
-
-    card_labels {
-        bigint  card_id     FK  "カードのid"
-        bigint  label_id    FK  "ラベルのid"
-    }
-
-    checklist_items {
-        bigint  id          PK  "自動採番（1, 2, 3...）"
-        bigint  card_id     FK  "どのカードに属するか"
-        string  text            "チェック項目のテキスト"
-        boolean is_checked      "チェック済みかどうか"
-        int     position        "表示順"
-    }
-
-    columns      ||--o{ cards           : "1つのカラムに複数のカードが入る"
-    cards        ||--o{ checklist_items : "1つのカードに複数のチェック項目が入る"
-    cards        }o--o{ labels          : "カードは複数ラベルを持てる（多対多）"
-    card_labels  }|--||  cards          : ""
-    card_labels  }|--||  labels         : ""
+    tasks ||--o{ task_labels : "1つのタスクに複数のラベルを付けられる"
 ```
 
 ---
 
 ## 3. テーブル詳細
 
-### columns（カラム）
+### tasks（タスク）
 
-| カラム名 | 型 | 必須 | 説明 |
-|----------|----|------|------|
-| id | BIGSERIAL | ✓ | 主キー（自動採番） |
-| title | VARCHAR | ✓ | カラム名 |
-| position | INTEGER | ✓ | 表示順（左から何番目か） |
-| created_at | TIMESTAMP | ✓ | 作成日時 |
+| カラム名 | 型 | 必須 | デフォルト | 説明 |
+|----------|----|------|-----------|------|
+| id | BIGSERIAL | ✓ | 自動採番 | 主キー |
+| title | VARCHAR(255) | ✓ | — | タスク名 |
+| description | TEXT | | NULL | 説明文 |
+| priority | VARCHAR | | MEDIUM | 優先度（HIGH / MEDIUM / LOW） |
+| status | VARCHAR | | TODO | 進捗状況（TODO / IN_PROGRESS / DONE） |
+| position | INTEGER | | NULL | カラム内の表示順（将来用） |
+| due_date | DATE | | NULL | 期限日 |
+| created_at | TIMESTAMP | ✓ | 自動設定 | 作成日時（`@PrePersist` で設定） |
+| updated_at | TIMESTAMP | ✓ | 自動更新 | 更新日時（`@PreUpdate` で更新） |
 
 > **BIGSERIAL とは？** PostgreSQL がレコードを追加するたびに自動で 1, 2, 3... と番号を振ってくれる型。Java側では `Long` 型として扱う。
 
-### cards（カード）
+### task_labels（タスクラベル）
 
 | カラム名 | 型 | 必須 | 説明 |
 |----------|----|------|------|
-| id | BIGSERIAL | ✓ | 主キー（自動採番） |
-| column_id | BIGINT | ✓ | 外部キー（columnsのid） |
-| title | VARCHAR | ✓ | タスク名 |
-| description | TEXT | | 説明文（Phase 2） |
-| due_date | DATE | | 期限日（Phase 2） |
-| position | INTEGER | ✓ | カラム内の表示順 |
-| created_at | TIMESTAMP | ✓ | 作成日時 |
+| task_id | BIGINT | ✓ | 外部キー（tasks.id） |
+| label | VARCHAR | ✓ | ラベル文字列（例: 重要） |
 
-### labels（ラベル）※Phase 3
-
-| カラム名 | 型 | 必須 | 説明 |
-|----------|----|------|------|
-| id | BIGSERIAL | ✓ | 主キー（自動採番） |
-| name | VARCHAR | ✓ | ラベル名（例: 重要） |
-| color | VARCHAR | ✓ | 色コード（例: #FF6B6B） |
-
-### card_labels（カードとラベルの中間テーブル）※Phase 3
-
-| カラム名 | 型 | 必須 | 説明 |
-|----------|----|------|------|
-| card_id | BIGINT | ✓ | 外部キー（cardsのid） |
-| label_id | BIGINT | ✓ | 外部キー（labelsのid） |
-
-### checklist_items（チェックリスト）※Phase 3
-
-| カラム名 | 型 | 必須 | 説明 |
-|----------|----|------|------|
-| id | BIGSERIAL | ✓ | 主キー（自動採番） |
-| card_id | BIGINT | ✓ | 外部キー（cardsのid） |
-| text | VARCHAR | ✓ | チェック項目のテキスト |
-| is_checked | BOOLEAN | ✓ | チェック済みかどうか |
-| position | INTEGER | ✓ | 表示順 |
+> `task_labels` は JPA の `@ElementCollection` により自動生成される。
+> ラベルはアプリの固有マスタを持たず、文字列として直接保存する。
 
 ---
 
-## 4. テーブル間のリレーション
+## 4. インデックス・制約
 
-### 1対多（1:N）
-
-```
-columns 1 ──────── N cards
-  └── 1つのカラムに複数のカードが入る
-
-cards 1 ──────── N checklist_items
-  └── 1つのカードに複数のチェック項目が入る
-```
-
-### 多対多（N:M）
-
-カードとラベルは「多対多」の関係。`card_labels` という中間テーブルを挟む。
-
-```
-カード「課題を終わらせる」→ ラベル「重要」「スクール」
-カード「買い物する」       → ラベル「重要」
-
-ラベル「重要」 → カード「課題を終わらせる」「買い物する」
-```
-
-| card_id | label_id |
-|---------|----------|
-| card-1  | label-1  |
-| card-1  | label-2  |
-| card-2  | label-1  |
+| テーブル | 制約 | 内容 |
+|----------|------|------|
+| tasks | PRIMARY KEY | id |
+| tasks | NOT NULL | title |
+| task_labels | FOREIGN KEY | task_id → tasks(id)、タスク削除時にラベルも連動削除 |
 
 ---
 
-## 5. APIエンドポイント設計
+## 5. ラベルの色管理について
 
-フロントエンドとバックエンドのやりとりを定義する。
+ラベルの色情報はDBには保存しない。フロントエンドの `localStorage` で `{ ラベル名: パレットindex }` の形で管理する。
 
-### カラム
-
-| メソッド | エンドポイント | 処理 |
-|----------|----------------|------|
-| GET | `/api/columns` | カラム一覧を取得（カード含む） |
-| POST | `/api/columns` | カラムを新規作成 |
-| PATCH | `/api/columns/:id` | カラム名・順番を更新 |
-| DELETE | `/api/columns/:id` | カラムを削除（カードも削除） |
-
-### カード
-
-| メソッド | エンドポイント | 処理 |
-|----------|----------------|------|
-| POST | `/api/cards` | カードを新規作成 |
-| PATCH | `/api/cards/:id` | カードの内容・所属カラム・順番を更新 |
-| DELETE | `/api/cards/:id` | カードを削除 |
-
-### レスポンス例（GET /api/columns）
-
-```json
-[
-  {
-    "id": 1,
-    "title": "Todo",
-    "position": 0,
-    "cards": [
-      {
-        "id": 1,
-        "title": "スクールの課題を終わらせる",
-        "description": "",
-        "due_date": null,
-        "position": 0
-      }
-    ]
-  }
-]
 ```
+localStorage["taskboard_label_colors"] = { "重要": 0, "スクール": 2 }
+```
+
+理由：ラベルは文字列として自由に追加できるため、DBにラベルマスタテーブルを持たない設計にした。色はUI側のみで完結させ、バックエンドとの通信を減らしている。
+
+---
+
+## 6. APIエンドポイント設計（実装済み）
+
+詳細は [design.md - 4. APIエンドポイント設計](./design.md) を参照。
+
+| メソッド | エンドポイント | 処理 |
+|----------|----------------|------|
+| GET | `/api/tasks` | タスク一覧を取得 |
+| GET | `/api/tasks/{id}` | 指定IDのタスクを取得 |
+| GET | `/api/tasks/search?q=&status=&priority=` | 条件でタスクを絞り込み |
+| POST | `/api/tasks` | タスクを新規作成（201 Created） |
+| PUT | `/api/tasks/{id}` | タスクを更新（200 OK） |
+| DELETE | `/api/tasks/{id}` | タスクを削除（204 No Content） |

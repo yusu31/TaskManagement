@@ -13,7 +13,6 @@ import styles from './App.module.css';
 function App() {
   // 全タスク（APIから取得したまま、フィルター前）
   const [allTasks, setAllTasks] = useState<Task[]>([]);
-  const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState<string | null>(null);
 
   // 絞り込み条件
@@ -32,8 +31,8 @@ function App() {
   // ラベル管理モーダル
   const [isLabelManageOpen, setIsLabelManageOpen] = useState(false);
 
-  // ラベル名 → パレットindex の対応表（localStorage で永続化）
-  const [labelColorMap, setLabelColorMap] = useState<Record<string, number>>(() => {
+  // ラベル名 → パレットindex の対応表（ユーザーが手動設定した値のみ保存）
+  const [storedColorMap, setStoredColorMap] = useState<Record<string, number>>(() => {
     try { return JSON.parse(localStorage.getItem('taskboard_label_colors') ?? '{}'); }
     catch { return {}; }
   });
@@ -44,24 +43,33 @@ function App() {
   const columnInputRef = useRef<HTMLInputElement>(null);
 
   // ===== タスク読み込み =====
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // フィルターなしで全タスクを取得し、フロントエンドで絞り込む
-      const data = await fetchTasks();
-      // 新着順（ID降順）をデフォルトの並び順とする
-      setAllTasks(data.sort((a, b) => b.id - a.id));
-    } catch {
-      setError('タスクの取得に失敗しました。バックエンドが起動しているか確認してください。');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // refreshKey が変わるたびに再フェッチするトリガー
+  // lastFetchedKey と比較して loading を派生値として求めることで、
+  // useEffect 内での同期的な setState 呼び出しを避ける
+  const [refreshKey, setRefreshKey]       = useState(0);
+  const [lastFetchedKey, setLastFetchedKey] = useState(-1);
+  const loading = refreshKey !== lastFetchedKey;
+  const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    const key = refreshKey;
+    let cancelled = false;
+    fetchTasks()
+      .then((data) => {
+        if (!cancelled) {
+          setAllTasks(data.sort((a, b) => b.id - a.id));
+          setError(null);
+          setLastFetchedKey(key);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('タスクの取得に失敗しました。バックエンドが起動しているか確認してください。');
+          setLastFetchedKey(key);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [refreshKey]);
 
   // ===== フロントエンドフィルター =====
   const filteredTasks = useMemo(() => {
@@ -103,32 +111,32 @@ function App() {
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'ja'));
   }, [allTasks, customLabels]);
 
-  // allLabels に新しいラベルが増えたら、未使用のパレットindexを順番に割り当てる
-  useEffect(() => {
-    const usedIndices = new Set(Object.values(labelColorMap));
-    const newMap = { ...labelColorMap };
-    let changed = false;
+  // storedColorMap + allLabels から完全なラベル色マップを派生させる（setState不要）
+  const labelColorMap = useMemo(() => {
+    const usedIndices = new Set(Object.values(storedColorMap));
+    const result = { ...storedColorMap };
     let nextIdx = 0;
     for (const label of allLabels) {
-      if (newMap[label] === undefined) {
-        // 16色すべて使い切った場合はループを抜けて色を再利用する
+      if (result[label] === undefined) {
+        // 16色すべて使い切った場合は再利用する
         let searched = 0;
         while (usedIndices.has(nextIdx % LABEL_COLORS.length) && searched < LABEL_COLORS.length) {
           nextIdx++;
           searched++;
         }
         const assignedIdx = nextIdx % LABEL_COLORS.length;
-        newMap[label] = assignedIdx;
+        result[label] = assignedIdx;
         usedIndices.add(assignedIdx);
         nextIdx++;
-        changed = true;
       }
     }
-    if (changed) {
-      setLabelColorMap(newMap);
-      localStorage.setItem('taskboard_label_colors', JSON.stringify(newMap));
-    }
-  }, [allLabels]);
+    return result;
+  }, [allLabels, storedColorMap]);
+
+  // 色マップをlocalStorageに保存する（stateではなくsideEffectのみ）
+  useEffect(() => {
+    localStorage.setItem('taskboard_label_colors', JSON.stringify(labelColorMap));
+  }, [labelColorMap]);
 
   // ===== ドラッグ&ドロップ =====
   const handleDrop = useCallback(
@@ -176,15 +184,13 @@ function App() {
             dueDate: task.dueDate ?? undefined,
           });
         } catch {
-          // 失敗したら元の状態に戻す
-          setAllTasks((prev) =>
-            prev.map((t) => (t.id === taskId ? { ...t, status: task.status } : t))
-          );
+          // 失敗したら再取得して元の状態に戻す
+          refresh();
           alert('移動に失敗しました。もう一度お試しください。');
         }
       }
     },
-    [allTasks]
+    [allTasks, refresh]
   );
 
   // ===== タスク登録・更新 =====
@@ -195,8 +201,8 @@ function App() {
 
   const handleEdit = (task: Task) => setEditingTask(task);
 
-  const handleCreated = () => load();
-  const handleUpdated = () => load();
+  const handleCreated = () => refresh();
+  const handleUpdated = () => refresh();
   const handleEditClose = () => setEditingTask(null);
 
   // ===== タスク削除 =====
@@ -207,10 +213,10 @@ function App() {
       await deleteTask(id);
     } catch {
       // 失敗したら再取得して元の状態に戻す
-      load();
+      refresh();
       alert('削除に失敗しました。もう一度お試しください。');
     }
-  }, [load]);
+  }, [refresh]);
 
   // ===== カラム追加フォーム =====
   const handleOpenAddColumn = () => {
@@ -297,16 +303,15 @@ function App() {
           allLabels={allLabels}
           allTasks={allTasks}
           onClose={() => setIsLabelManageOpen(false)}
-          onUpdated={() => { load(); }}
+          onUpdated={() => { refresh(); }}
           onAddLabel={(label) => {
             if (!allLabels.includes(label)) saveCustomLabels([...customLabels, label]);
           }}
           onDeleteCustomLabel={(label) => {
             saveCustomLabels(customLabels.filter((l) => l !== label));
-            const newMap = { ...labelColorMap };
+            const newMap = { ...storedColorMap };
             delete newMap[label];
-            setLabelColorMap(newMap);
-            localStorage.setItem('taskboard_label_colors', JSON.stringify(newMap));
+            setStoredColorMap(newMap);
           }}
         />
       )}

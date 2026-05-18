@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, Fragment } from 'react';
 import type { Task, Status } from '../types/task';
 import { TaskCard } from './TaskCard';
 import styles from './Column.module.css';
@@ -132,14 +132,13 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop }: P
               onDragOver={(e) => handleZoneDragOver(e, 0)}
             />
             {sortedTasks.map((task, i) => (
-              <>
-                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} />
+              <Fragment key={task.id}>
+                <TaskCard task={task} onEdit={onEdit} onDelete={onDelete} />
                 <div
-                  key={`zone-${task.id}`}
                   className={`${styles.dropZone} ${dropIndex === i + 1 ? styles.dropZoneActive : ''}`}
                   onDragOver={(e) => handleZoneDragOver(e, i + 1)}
                 />
-              </>
+              </Fragment>
             ))}
           </>
         )}
