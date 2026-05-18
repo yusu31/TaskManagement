@@ -94,6 +94,55 @@ Closes #12
 
 ---
 
+## 品質チェック（Quality Check）
+
+### ルール
+
+- 品質チェック作業はすべて **1つのIssue + 1つのPR** でまとめて対応すること
+- 各チェック項目は独立していないため、分割は不要
+
+### フロントエンド
+
+```powershell
+cd frontend
+npm run lint
+# → 0 errors, 0 warnings を確認
+```
+
+| 確認観点 | 内容 |
+|---|---|
+| `react-hooks/set-state-in-effect` | `useEffect` 内で `setState` を同期呼び出ししていないか |
+| `react-hooks/exhaustive-deps` | 依存配列に漏れがないか |
+| `react/jsx-key` | `.map()` 内の Fragment に `key` があるか |
+| ESLint プラグイン | `eslint-plugin-react` が `eslint.config.js` で有効になっているか |
+
+### バックエンド
+
+```powershell
+cd backend
+.\gradlew check
+# → BUILD SUCCESSFUL を確認
+```
+
+| 確認観点 | 内容 |
+|---|---|
+| import | 完全修飾名を使わず `import` に統一されているか |
+| Enum 型 | `priority`/`status` 等が `@Enumerated(EnumType.STRING)` で定義されているか |
+| N+1 対策 | `@ElementCollection` に `@BatchSize` があるか |
+| 例外ハンドリング | `@RestControllerAdvice` でバリデーションエラーを統一処理しているか |
+
+### ドキュメント整合性
+
+> **ドキュメントは実装を「正」として修正する。ドキュメントに合わせて実装を変えない。**
+
+| ファイル | 確認観点 |
+|---|---|
+| `docs/requirements.md` | 技術スタック・制約が実装と一致しているか |
+| `docs/design.md` | ER図・APIエンドポイントが実装と一致しているか |
+| `docs/database-design.md` | テーブル設計が実際のEntityと一致しているか |
+
+---
+
 ## サーバー起動・ポート管理（厳守）
 
 > **いかなる例外も認めません。**
