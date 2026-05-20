@@ -1,9 +1,46 @@
 .board {
   display: flex;
-  gap: 20px;
+  gap: 0;
   padding: 24px;
   overflow-x: auto;
   flex: 1;
+  align-items: flex-start;
+}
+
+/* カラム間のドロップゾーン → ドラッグ中はカラム幅のゴーストに展開 */
+.colDropZone {
+  flex-shrink: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 12px;
+  transition: width 0.18s ease;
+}
+
+.colDropZoneInner {
+  width: 3px;
+  height: 100%;
+  min-height: 60px;
+  border-radius: 99px;
+  background: transparent;
+  transition: width 0.18s ease, border-radius 0.18s ease, background 0.12s;
+}
+
+/* アクティブ時：カラム幅のゴーストプレースホルダーに展開 */
+.colDropZoneActive {
+  width: 292px;
+  align-self: flex-start;
+}
+
+.colDropZoneActive .colDropZoneInner {
+  width: 280px;
+  height: auto;
+  border-radius: 18px;
+  border: 2.5px dashed #a78bfa;
+  background: rgba(124, 58, 237, 0.05);
+  box-sizing: border-box;
+  box-shadow: none;
 }
 
 .error {

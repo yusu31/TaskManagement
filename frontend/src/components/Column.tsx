@@ -1,33 +1,33 @@
-import { useState, useRef, Fragment } from 'react';
-import type { Task, Status } from '../types/task';
+import { useState, useRef } from 'react';
+import type { Task, Column } from '../types/task';
 import { TaskCard } from './TaskCard';
+import { DeleteConfirmModal } from './DeleteConfirmModal';
 import styles from './Column.module.css';
-
-interface ColumnDef {
-  status: Status;
-  label: string;
-  colorBar: string;
-  titleColor: string;
-}
 
 type SortKey = 'pri' | 'due' | null;
 
 const PRIORITY_ORDER: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 
 interface Props {
-  column: ColumnDef;
+  column: Column;
   tasks: Task[];
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
-  onAddTask: (status: Status) => void;
-  onDrop: (taskId: number, newStatus: Status, toIndex: number) => void;
+  onAddTask: (columnId: number) => void;
+  onDrop: (taskId: number, newColumnId: number, toIndex: number) => void;
+  onDeleteColumn: (columnId: number) => void;
+  onColDragStart: (e: React.DragEvent, columnId: number, height: number) => void;
+  onColDragEnd: () => void;
+  isDraggingThis: boolean;
+  isAnyColDragging: boolean;
 }
 
-export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop }: Props) {
+export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
-  // ドロップ直前に最後に示していたインデックスを記録するためのRef
   const lastDropIndexRef = useRef<number | null>(null);
+  const [showDeleteColumnModal, setShowDeleteColumnModal] = useState(false);
+  const columnRef = useRef<HTMLDivElement>(null);
 
   const handleSort = (key: 'pri' | 'due') => {
     setSortKey((prev) => (prev === key ? null : key));
@@ -52,13 +52,10 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop }: P
       if (diff !== 0) return diff;
       return (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99);
     }
-    // ソートなし → App.tsx が管理する順番をそのまま使う（return 0 = 元の順番を維持）
     return 0;
   });
 
-  const handleColumnDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
+  const handleColumnDragOver = (e: React.DragEvent) => { e.preventDefault(); };
 
   const handleColumnDragLeave = (e: React.DragEvent) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node)) {
@@ -70,40 +67,76 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop }: P
   const handleColumnDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const taskId = Number(e.dataTransfer.getData('taskId'));
-    // 最後に記録したインデックスを使う。なければ末尾に追加
     const di = lastDropIndexRef.current ?? sortedTasks.length;
     setDropIndex(null);
     lastDropIndexRef.current = null;
-    if (taskId) onDrop(taskId, column.status, di);
+    if (taskId) onDrop(taskId, column.id, di);
   };
 
   const handleZoneDragOver = (e: React.DragEvent, index: number) => {
+    if (isAnyColDragging) return;
     e.preventDefault();
     e.stopPropagation();
     setDropIndex(index);
     lastDropIndexRef.current = index;
   };
 
+  const deleteMessage = tasks.length > 0
+    ? `「${column.name}」を削除します。このカラムのタスク ${tasks.length} 件も一緒に削除されます。よろしいですか？`
+    : undefined;
+
   return (
+    <>
     <div
-      className={`${styles.column} ${dropIndex !== null ? styles.columnDragOver : ''}`}
+      ref={columnRef}
+      className={`${styles.column} ${dropIndex !== null && !isAnyColDragging ? styles.columnDragOver : ''} ${isDraggingThis ? styles.columnDragging : ''}`}
       onDragOver={handleColumnDragOver}
       onDragLeave={handleColumnDragLeave}
       onDrop={handleColumnDrop}
     >
-      <div className={styles.colorBar} style={{ background: column.colorBar }} />
+      <div className={styles.colorBar} />
 
       <div className={styles.header}>
-        <h2 className={styles.title} style={{ color: column.titleColor }}>
-          {column.label}
-        </h2>
+        <div
+          className={styles.dragHandle}
+          draggable
+          onDragStart={(e) => {
+            const el = columnRef.current;
+            if (el) {
+              const rect = el.getBoundingClientRect();
+              const clone = el.cloneNode(true) as HTMLElement;
+              clone.style.cssText = `
+                position: absolute; top: -9999px; left: -9999px;
+                width: ${rect.width}px; opacity: 0.65; pointer-events: none;
+              `;
+              document.body.appendChild(clone);
+              e.dataTransfer.setDragImage(clone, e.clientX - rect.left, e.clientY - rect.top);
+              setTimeout(() => clone.remove(), 0);
+              onColDragStart(e, column.id, el.offsetHeight);
+            } else {
+              onColDragStart(e, column.id, 200);
+            }
+          }}
+          onDragEnd={onColDragEnd}
+          title="ドラッグして移動"
+        >
+          ⠿
+        </div>
+        <h2 className={styles.title}>{column.name}</h2>
         <span className={styles.count}>{tasks.length}</span>
         <button
           className={styles.addTaskBtn}
-          onClick={() => onAddTask(column.status)}
-          title={`${column.label}にタスクを追加`}
+          onClick={() => onAddTask(column.id)}
+          title={`${column.name}にタスクを追加`}
         >
           📝
+        </button>
+        <button
+          className={styles.deleteColumnBtn}
+          onClick={() => setShowDeleteColumnModal(true)}
+          title={`${column.name}を削除`}
+        >
+          ✕
         </button>
       </div>
 
@@ -132,17 +165,28 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop }: P
               onDragOver={(e) => handleZoneDragOver(e, 0)}
             />
             {sortedTasks.map((task, i) => (
-              <Fragment key={task.id}>
-                <TaskCard task={task} onEdit={onEdit} onDelete={onDelete} />
+              <>
+                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} />
                 <div
+                  key={`zone-${task.id}`}
                   className={`${styles.dropZone} ${dropIndex === i + 1 ? styles.dropZoneActive : ''}`}
                   onDragOver={(e) => handleZoneDragOver(e, i + 1)}
                 />
-              </Fragment>
+              </>
             ))}
           </>
         )}
       </div>
     </div>
+
+    {showDeleteColumnModal && (
+      <DeleteConfirmModal
+        taskTitle={column.name}
+        message={deleteMessage}
+        onConfirm={() => { setShowDeleteColumnModal(false); onDeleteColumn(column.id); }}
+        onCancel={() => setShowDeleteColumnModal(false)}
+      />
+    )}
+    </>
   );
 }

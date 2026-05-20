@@ -48,6 +48,27 @@
   border-radius: 99px;
 }
 
+/* ⠿ ドラッグハンドル */
+.dragHandle {
+  cursor: grab;
+  color: #c4b5fd;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 2px 3px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.dragHandle:hover {
+  background: #ede9fe;
+  color: #7c3aed;
+}
+
+.dragHandle:active {
+  cursor: grabbing;
+}
+
 /* ✏️ タスク追加ボタン */
 .addTaskBtn {
   background: none;
@@ -67,6 +88,41 @@
 
 .addTaskBtn:hover {
   background: #ede9fe;
+}
+
+/* ✕ カラム削除ボタン */
+.deleteColumnBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #c4b5fd;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.deleteColumnBtn:hover {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+/* ドラッグ中のカラム：幅を畳んで隣のカラムをずらす */
+.columnDragging {
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  opacity: 0;
+  transition: width 0.12s ease, min-width 0.12s ease;
 }
 
 /* ソートボタン行 */

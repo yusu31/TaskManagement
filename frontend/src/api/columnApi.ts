@@ -1,0 +1,47 @@
+import type { Column } from '../types/task';
+
+export async function fetchColumns(): Promise<Column[]> {
+  const res = await fetch('/api/columns');
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  return res.json();
+}
+
+export async function createColumn(name: string): Promise<Column> {
+  const res = await fetch('/api/columns', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  return res.json();
+}
+
+export async function deleteColumn(id: number): Promise<void> {
+  const res = await fetch(`/api/columns/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+}
+
+export async function reorderColumns(positions: { id: number; position: number }[]): Promise<void> {
+  const res = await fetch('/api/columns/reorder', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(positions),
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+}
+
+export async function archiveColumn(id: number): Promise<void> {
+  const res = await fetch(`/api/columns/${id}/archive`, { method: 'POST' });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+}
+
+export async function fetchArchivedColumns(): Promise<Column[]> {
+  const res = await fetch('/api/columns/archived');
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  return res.json();
+}
+
+export async function restoreColumn(id: number): Promise<void> {
+  const res = await fetch(`/api/columns/${id}/restore`, { method: 'POST' });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+}
