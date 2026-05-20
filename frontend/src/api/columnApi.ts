@@ -45,3 +45,12 @@ export async function restoreColumn(id: number): Promise<void> {
   const res = await fetch(`/api/columns/${id}/restore`, { method: 'POST' });
   if (!res.ok) throw new Error(`API error: ${res.status}`);
 }
+
+export async function updateColumnColor(id: number, color: string | null): Promise<void> {
+  const res = await fetch(`/api/columns/${id}/color`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ color }),
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+}

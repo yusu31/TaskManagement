@@ -2,12 +2,49 @@
   box-sizing: border-box;
 }
 
+/* ===== CSS 変数（ライトモード） ===== */
+:root {
+  --app-bg:        #f0ecff;
+  --card-bg:       #faf9ff;
+  --card-border:   #ede9fe;
+  --card-shadow:   #ddd6fe;
+  --col-bg:        #ffffff;
+  --col-border:    #e8e2ff;
+  --col-shadow:    #d8d0f5;
+  --text-primary:  #3d3557;
+  --text-muted:    #7c6fa5;
+  --text-faint:    #b4aac8;
+  --header-bg:     #7c3aed;
+  --header-shadow: #5b21b6;
+  --search-bg:     #f5f0ff;
+  --search-border: #e4d9ff;
+}
+
+/* ===== ダークモード ===== */
+[data-dark="true"] {
+  --app-bg:        #1a1625;
+  --card-bg:       #252035;
+  --card-border:   #3d3460;
+  --card-shadow:   #0d0a18;
+  --col-bg:        #1e1a2e;
+  --col-border:    #3a3255;
+  --col-shadow:    #0d0a18;
+  --text-primary:  #e2deff;
+  --text-muted:    #9d8ec8;
+  --text-faint:    #5a5178;
+  --header-bg:     #4c1d95;
+  --header-shadow: #2e1065;
+  --search-bg:     #1e1a2e;
+  --search-border: #3a3255;
+}
+
 body {
   margin: 0;
   font-family: 'Segoe UI', 'Hiragino Sans', 'Yu Gothic', sans-serif;
-  background: #f0ecff;
-  color: #3d3557;
+  background: var(--app-bg);
+  color: var(--text-primary);
   min-height: 100vh;
+  transition: background 0.2s, color 0.2s;
 }
 
 #root {

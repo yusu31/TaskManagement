@@ -1,7 +1,7 @@
 /* フィルターバー全体 */
 .bar {
-  background: #faf8ff;
-  border-bottom: 1.5px solid #e8e2ff;
+  background: var(--search-bg, #faf8ff);
+  border-bottom: 1.5px solid var(--search-border, #e8e2ff);
   padding: 8px 20px;
   display: flex;
   align-items: center;
@@ -58,11 +58,17 @@
   border-radius: 99px;
   cursor: pointer;
   font-family: inherit;
+  background: #e8e2ff;
+  color: #7c3aed;
+  box-shadow: 0 3px 0 #c4b5fd;
+  transition: filter 0.15s, transform 0.1s, box-shadow 0.1s;
+  white-space: nowrap;
+}
+
+.allBtnActive {
   background: #7c3aed;
   color: #fff;
   box-shadow: 0 3px 0 #5b21b6;
-  transition: filter 0.15s, transform 0.1s, box-shadow 0.1s;
-  white-space: nowrap;
 }
 
 .allBtn:hover {
@@ -78,8 +84,40 @@
 .sep {
   width: 1px;
   height: 20px;
-  background: #e8e2ff;
+  background: var(--search-border, #e8e2ff);
   flex-shrink: 0;
+}
+
+/* 期限フィルターボタン */
+.deadlineBtn {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 99px;
+  cursor: pointer;
+  font-family: inherit;
+  background: #fef3c7;
+  color: #92400e;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.08);
+  transition: background 0.12s, color 0.12s, transform 0.1s, box-shadow 0.1s;
+  white-space: nowrap;
+}
+
+.deadlineBtn:hover {
+  filter: brightness(0.95);
+}
+
+.deadlineBtn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.deadlineBtnActive {
+  background: #f59e0b;
+  color: #fff;
+  border-color: #d97706;
+  box-shadow: 0 2px 0 #b45309;
 }
 
 /* ラベルフィルターチップ */

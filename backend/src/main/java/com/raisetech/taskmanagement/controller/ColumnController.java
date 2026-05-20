@@ -55,6 +55,15 @@ public class ColumnController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{id}/color")
+    public ResponseEntity<Void> updateColumnColor(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        String color = body.get("color");
+        if (!columnService.updateAccentColor(id, color)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/archive")
     public ResponseEntity<Void> archiveColumn(@PathVariable Long id) {
         if (!columnService.archiveColumn(id)) {

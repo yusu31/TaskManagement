@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import type { Task, Column, FilterState } from './types/task';
 import { LABEL_COLORS } from './types/task';
-import { fetchTasks, updateTask, deleteTask } from './api/taskApi';
-import { fetchColumns, createColumn, archiveColumn, reorderColumns, fetchArchivedColumns } from './api/columnApi';
+import { fetchTasks, updateTask, deleteTask, createTask, reorderTasks } from './api/taskApi';
+import { fetchColumns, createColumn, archiveColumn, reorderColumns, fetchArchivedColumns, updateColumnColor } from './api/columnApi';
 import { LabelColorContext } from './context/LabelColorContext';
 import { SearchBar } from './components/SearchBar';
 import { Board } from './components/Board';
@@ -10,6 +10,7 @@ import { TaskCreateModal } from './components/TaskCreateModal';
 import { TaskEditModal } from './components/TaskEditModal';
 import { LabelManageModal } from './components/LabelManageModal';
 import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
+import { StatsPanel } from './components/StatsPanel';
 import styles from './App.module.css';
 
 function App() {
@@ -17,7 +18,12 @@ function App() {
   const [columns, setColumns]   = useState<Column[]>([]);
   const [error, setError]       = useState<string | null>(null);
 
-  const [filter, setFilter] = useState<FilterState>({ q: '', labels: [] });
+  const [filter, setFilter] = useState<FilterState>({ q: '', labels: [], deadline: null });
+
+  // UI モード
+  const [darkMode, setDarkMode]   = useState(() => localStorage.getItem('taskboard_dark') === 'true');
+  const [compact, setCompact]     = useState(() => localStorage.getItem('taskboard_compact') === 'true');
+  const [bgColor, setBgColor]     = useState(() => localStorage.getItem('taskboard_bg') ?? '');
 
   // タスク登録モーダル
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
@@ -44,6 +50,21 @@ function App() {
   const [newColumnName, setNewColumnName]   = useState('');
   const columnInputRef = useRef<HTMLInputElement>(null);
 
+  // ===== ダークモード / コンパクト / 背景 =====
+  useEffect(() => {
+    document.documentElement.setAttribute('data-dark', String(darkMode));
+    localStorage.setItem('taskboard_dark', String(darkMode));
+  }, [darkMode]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-compact', String(compact));
+    localStorage.setItem('taskboard_compact', String(compact));
+  }, [compact]);
+
+  useEffect(() => {
+    localStorage.setItem('taskboard_bg', bgColor);
+  }, [bgColor]);
+
   // ===== データ読み込み =====
   const [refreshKey, setRefreshKey]         = useState(0);
   const [lastFetchedKey, setLastFetchedKey] = useState(-1);
@@ -56,7 +77,13 @@ function App() {
     Promise.all([fetchTasks(), fetchColumns(), fetchArchivedColumns()])
       .then(([tasks, cols, archived]) => {
         if (!cancelled) {
-          setAllTasks(tasks.sort((a, b) => b.id - a.id));
+          setAllTasks(tasks.sort((a, b) => {
+            if (a.columnId !== b.columnId) return 0;
+            const pa = a.position ?? 9999;
+            const pb = b.position ?? 9999;
+            if (pa !== pb) return pa - pb;
+            return b.id - a.id;
+          }));
           setColumns(cols);
           setArchivedCount(archived.length);
           setError(null);
@@ -74,9 +101,21 @@ function App() {
 
   // ===== フロントエンドフィルター =====
   const filteredTasks = useMemo(() => {
+    const today = new Date().toDateString();
+    const todayDate = new Date(today);
+    const weekLater = new Date(todayDate);
+    weekLater.setDate(weekLater.getDate() + 7);
+
     return allTasks.filter((t) => {
       if (filter.q && !t.title.toLowerCase().includes(filter.q.toLowerCase())) return false;
       if (filter.labels.length > 0 && !filter.labels.some((l) => t.labels.includes(l))) return false;
+      if (filter.deadline) {
+        if (!t.dueDate) return false;
+        const due = new Date(t.dueDate);
+        if (filter.deadline === 'overdue') return due < todayDate;
+        if (filter.deadline === 'today')   return t.dueDate === new Date().toISOString().slice(0, 10);
+        if (filter.deadline === 'week')    return due >= todayDate && due <= weekLater;
+      }
       return true;
     });
   }, [allTasks, filter]);
@@ -132,6 +171,7 @@ function App() {
       if (!task) return;
 
       const isSameColumn = task.columnId === newColumnId;
+      let newOrder: Task[] = [];
 
       setAllTasks((prev) => {
         const without = prev.filter((t) => t.id !== taskId);
@@ -152,11 +192,12 @@ function App() {
           { ...task, columnId: newColumnId },
           ...targetCol.slice(insertIndex),
         ];
+        newOrder = newTargetCol;
         return [...others, ...newTargetCol];
       });
 
-      if (!isSameColumn) {
-        try {
+      try {
+        if (!isSameColumn) {
           await updateTask(taskId, {
             title: task.title,
             description: task.description ?? undefined,
@@ -164,10 +205,12 @@ function App() {
             columnId: newColumnId,
             dueDate: task.dueDate ?? undefined,
           });
-        } catch {
-          refresh();
-          alert('移動に失敗しました。もう一度お試しください。');
         }
+        // 並び替え後の順序を DB 保存
+        await reorderTasks(newOrder.map((t, i) => ({ id: t.id, position: i + 1 })));
+      } catch {
+        refresh();
+        alert('移動に失敗しました。もう一度お試しください。');
       }
     },
     [allTasks, refresh]
@@ -194,6 +237,41 @@ function App() {
       alert('削除に失敗しました。もう一度お試しください。');
     }
   }, [refresh]);
+
+  // ===== タスク複製 (B-02) =====
+  const handleDuplicate = useCallback(async (task: Task) => {
+    try {
+      await createTask({
+        title: `${task.title} (コピー)`,
+        description: task.description ?? undefined,
+        priority: task.priority,
+        columnId: task.columnId,
+        dueDate: task.dueDate ?? undefined,
+        labels: task.labels,
+      });
+      refresh();
+    } catch {
+      alert('複製に失敗しました。');
+    }
+  }, [refresh]);
+
+  // ===== JSON エクスポート (A-04) =====
+  const handleExportJson = useCallback(() => {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      columns: columns.map((col) => ({
+        ...col,
+        tasks: allTasks.filter((t) => t.columnId === col.id),
+      })),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `taskboard-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [allTasks, columns]);
 
   // ===== カラム追加 =====
   const handleOpenAddColumn = () => {
@@ -228,19 +306,17 @@ function App() {
     const fromIndex = columns.findIndex((c) => c.id === columnId);
     if (fromIndex === -1) return;
 
-    // 楽観的更新
     setColumns((prev) => {
       const without = prev.filter((c) => c.id !== columnId);
       const col = prev[fromIndex];
       let insertIndex = toIndex;
       if (fromIndex < toIndex) insertIndex = toIndex - 1;
       insertIndex = Math.max(0, Math.min(insertIndex, without.length));
-      const result = [
+      return [
         ...without.slice(0, insertIndex),
         col,
         ...without.slice(insertIndex),
       ];
-      return result;
     });
 
     try {
@@ -273,13 +349,62 @@ function App() {
     }
   }, [refresh]);
 
+  // ===== カラムカラー変更 (D-03) =====
+  const handleColumnColorChange = useCallback(async (columnId: number, color: string) => {
+    setColumns((prev) => prev.map((c) => c.id === columnId ? { ...c, accentColor: color } : c));
+    try {
+      await updateColumnColor(columnId, color);
+    } catch {
+      refresh();
+    }
+  }, [refresh]);
+
+  const boardStyle = bgColor
+    ? { background: bgColor }
+    : undefined;
+
   return (
     <LabelColorContext.Provider value={labelColorMap}>
-    <div className={styles.app}>
+    <div className={styles.app} data-dark={darkMode} data-compact={compact}>
       <header className={styles.header}>
         <h1 className={styles.logo}>TaskBoard</h1>
 
         <div className={styles.headerSpacer} />
+
+        {/* 統計・エクスポート・モードボタン群 */}
+        <button
+          className={styles.headerIconBtn}
+          onClick={handleExportJson}
+          title="JSON エクスポート"
+        >
+          💾
+        </button>
+        <button
+          className={`${styles.headerIconBtn} ${compact ? styles.headerIconBtnActive : ''}`}
+          onClick={() => setCompact((v) => !v)}
+          title="コンパクトモード"
+        >
+          ⊟
+        </button>
+        <button
+          className={`${styles.headerIconBtn} ${darkMode ? styles.headerIconBtnActive : ''}`}
+          onClick={() => setDarkMode((v) => !v)}
+          title="ダークモード"
+        >
+          🌙
+        </button>
+
+        {/* 背景カラーピッカー */}
+        <label className={styles.bgPickerLabel} title="背景色を変更">
+          🎨
+          <input
+            type="color"
+            className={styles.bgPickerInput}
+            value={bgColor || '#f5f3ff'}
+            onChange={(e) => setBgColor(e.target.value)}
+          />
+        </label>
+
         <button
           className={styles.archiveBtn}
           onClick={() => setIsArchivedOpen(true)}
@@ -320,6 +445,8 @@ function App() {
         onLabelManage={() => setIsLabelManageOpen(true)}
       />
 
+      <StatsPanel tasks={allTasks} columns={columns} />
+
       <Board
         columns={columns}
         tasks={filteredTasks}
@@ -327,10 +454,13 @@ function App() {
         error={error}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        onDuplicate={handleDuplicate}
         onAddTask={handleAddTask}
         onDrop={handleDrop}
         onDeleteColumn={handleDeleteColumn}
         onColumnReorder={handleColumnReorder}
+        onColumnColorChange={handleColumnColorChange}
+        boardStyle={boardStyle}
       />
 
       {isCreateModalOpen && addingColumnId !== null && (

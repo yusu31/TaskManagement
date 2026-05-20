@@ -12,6 +12,12 @@ interface Props {
   onLabelManage: () => void;
 }
 
+const DEADLINE_FILTERS: { key: FilterState['deadline']; label: string }[] = [
+  { key: 'overdue', label: '⚠️ 期限切れ' },
+  { key: 'today',   label: '📅 今日期限' },
+  { key: 'week',    label: '📆 今週期限' },
+];
+
 export function SearchBar({
   filter,
   onFilterChange,
@@ -27,10 +33,9 @@ export function SearchBar({
   };
 
   const handleReset = () => {
-    onFilterChange({ q: '', labels: [] });
+    onFilterChange({ q: '', labels: [], deadline: null });
   };
 
-  // ラベルチップのトグル：選択中なら解除、未選択なら追加
   const handleLabelToggle = (label: string) => {
     const next = filter.labels.includes(label)
       ? filter.labels.filter((l) => l !== label)
@@ -38,8 +43,13 @@ export function SearchBar({
     onFilterChange({ ...filter, labels: next });
   };
 
-  // 表示するラベルはアルファベット/50音順
+  const handleDeadlineToggle = (key: FilterState['deadline']) => {
+    onFilterChange({ ...filter, deadline: filter.deadline === key ? null : key });
+  };
+
   const sortedLabels = [...allLabels].sort((a, b) => a.localeCompare(b, 'ja'));
+
+  const hasFilter = filter.q || filter.labels.length > 0 || filter.deadline;
 
   return (
     <div className={styles.bar}>
@@ -56,11 +66,26 @@ export function SearchBar({
       </div>
 
       {/* すべてボタン */}
-      <button className={styles.allBtn} onClick={handleReset}>
+      <button
+        className={`${styles.allBtn} ${!hasFilter ? styles.allBtnActive : ''}`}
+        onClick={handleReset}
+      >
         すべて
       </button>
 
-      {/* セパレーター */}
+      {/* 期限フィルター */}
+      <div className={styles.sep} />
+      {DEADLINE_FILTERS.map(({ key, label }) => (
+        <button
+          key={key}
+          className={`${styles.deadlineBtn} ${filter.deadline === key ? styles.deadlineBtnActive : ''}`}
+          onClick={() => handleDeadlineToggle(key)}
+        >
+          {label}
+        </button>
+      ))}
+
+      {/* ラベルセパレーター */}
       {sortedLabels.length > 0 && <div className={styles.sep} />}
 
       {/* ラベルフィルターチップ */}

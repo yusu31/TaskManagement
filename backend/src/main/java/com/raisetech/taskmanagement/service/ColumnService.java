@@ -52,6 +52,15 @@ public class ColumnService {
     }
 
     @Transactional
+    public boolean updateAccentColor(Long id, String color) {
+        Optional<BoardColumn> opt = columnRepository.findById(id);
+        if (opt.isEmpty()) return false;
+        opt.get().setAccentColor(color);
+        columnRepository.save(opt.get());
+        return true;
+    }
+
+    @Transactional
     public boolean archiveColumn(Long id) {
         Optional<BoardColumn> opt = columnRepository.findById(id);
         if (opt.isEmpty()) return false;

@@ -13,6 +13,7 @@ interface Props {
   tasks: Task[];
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
+  onDuplicate: (task: Task) => void;
   onAddTask: (columnId: number) => void;
   onDrop: (taskId: number, newColumnId: number, toIndex: number) => void;
   onDeleteColumn: (columnId: number) => void;
@@ -20,14 +21,16 @@ interface Props {
   onColDragEnd: () => void;
   isDraggingThis: boolean;
   isAnyColDragging: boolean;
+  onColorChange: (columnId: number, color: string) => void;
 }
 
-export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging }: Props) {
+export function Column({ column, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const lastDropIndexRef = useRef<number | null>(null);
   const [showDeleteColumnModal, setShowDeleteColumnModal] = useState(false);
   const columnRef = useRef<HTMLDivElement>(null);
+  const colorInputRef = useRef<HTMLInputElement>(null);
 
   const handleSort = (key: 'pri' | 'due') => {
     setSortKey((prev) => (prev === key ? null : key));
@@ -94,7 +97,21 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onD
       onDragLeave={handleColumnDragLeave}
       onDrop={handleColumnDrop}
     >
-      <div className={styles.colorBar} />
+      {/* アクセントカラーバー（クリックでカラーピッカー）(D-03) */}
+      <div
+        className={styles.colorBar}
+        style={{ background: column.accentColor ?? 'linear-gradient(90deg, #a78bfa, #818cf8)' }}
+        title="クリックして色を変更"
+        onClick={() => colorInputRef.current?.click()}
+      >
+        <input
+          ref={colorInputRef}
+          type="color"
+          className={styles.colorInput}
+          value={column.accentColor ?? '#a78bfa'}
+          onChange={(e) => onColorChange(column.id, e.target.value)}
+        />
+      </div>
 
       <div className={styles.header}>
         <div
@@ -166,7 +183,7 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onD
             />
             {sortedTasks.map((task, i) => (
               <>
-                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} />
+                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} />
                 <div
                   key={`zone-${task.id}`}
                   className={`${styles.dropZone} ${dropIndex === i + 1 ? styles.dropZoneActive : ''}`}

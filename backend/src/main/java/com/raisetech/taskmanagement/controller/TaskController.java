@@ -2,6 +2,7 @@ package com.raisetech.taskmanagement.controller;
 
 import com.raisetech.taskmanagement.entity.Task;
 import com.raisetech.taskmanagement.request.CreateTaskRequest;
+import com.raisetech.taskmanagement.request.ReorderTasksRequest;
 import com.raisetech.taskmanagement.request.UpdateTaskRequest;
 import com.raisetech.taskmanagement.service.TaskService;
 import jakarta.validation.Valid;
@@ -60,6 +61,12 @@ public class TaskController {
                 .toUri();                      // → /api/tasks/14 のようなURIができる
 
         return ResponseEntity.created(location).body(created);
+    }
+
+    @PutMapping("/reorder")
+    public ResponseEntity<Void> reorderTasks(@RequestBody ReorderTasksRequest request) {
+        taskService.reorderTasks(request.getItems());
+        return ResponseEntity.noContent().build();
     }
 
     // @DeleteMapping("/{id}") = DELETE /api/tasks/{id} に来たリクエストがこのメソッドに届く

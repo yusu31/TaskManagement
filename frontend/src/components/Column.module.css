@@ -1,11 +1,11 @@
 .column {
-  background: #ffffff;
+  background: var(--col-bg, #ffffff);
   border-radius: 18px;
   min-width: 268px;
   width: 280px;
   flex-shrink: 0;
-  box-shadow: 0 4px 0 #d8d0f5, 0 6px 20px rgba(0, 0, 0, 0.07);
-  border: 1.5px solid #e8e2ff;
+  box-shadow: 0 4px 0 var(--col-shadow, #d8d0f5), 0 6px 20px rgba(0, 0, 0, 0.07);
+  border: 1.5px solid var(--col-border, #e8e2ff);
   display: flex;
   flex-direction: column;
   transition: box-shadow 0.2s, border-color 0.2s;
@@ -18,9 +18,24 @@
 }
 
 .colorBar {
-  height: 5px;
+  height: 6px;
   width: 100%;
   border-radius: 18px 18px 0 0;
+  cursor: pointer;
+  position: relative;
+  transition: filter 0.15s;
+}
+
+.colorBar:hover {
+  filter: brightness(1.15);
+}
+
+.colorInput {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ヘッダー（タイトル・件数・追加ボタン） */
@@ -29,7 +44,7 @@
   align-items: center;
   gap: 6px;
   padding: 11px 11px 7px;
-  border-bottom: 1.5px solid #e8e2ff;
+  border-bottom: 1.5px solid var(--col-border, #e8e2ff);
 }
 
 .title {
@@ -37,12 +52,13 @@
   font-weight: 800;
   margin: 0;
   flex: 1;
+  color: var(--text-primary, #3d3557);
 }
 
 .count {
   font-size: 0.68rem;
   font-weight: 700;
-  background: #f0ecff;
+  background: var(--app-bg, #f0ecff);
   color: #7c63d6;
   padding: 2px 7px;
   border-radius: 99px;

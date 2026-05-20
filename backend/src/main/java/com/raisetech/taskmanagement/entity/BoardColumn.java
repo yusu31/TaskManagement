@@ -16,6 +16,8 @@ public class BoardColumn {
 
     private Integer position;
 
+    private String accentColor;
+
     @jakarta.persistence.Column(updatable = false)
     private LocalDateTime createdAt;
 
@@ -36,6 +38,9 @@ public class BoardColumn {
     public void setPosition(Integer position) { this.position = position; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
+
+    public String getAccentColor() { return accentColor; }
+    public void setAccentColor(String accentColor) { this.accentColor = accentColor; }
 
     public LocalDateTime getArchivedAt() { return archivedAt; }
     public void setArchivedAt(LocalDateTime archivedAt) { this.archivedAt = archivedAt; }
