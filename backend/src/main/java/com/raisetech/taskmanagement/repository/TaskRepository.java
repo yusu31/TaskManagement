@@ -1,9 +1,9 @@
 package com.raisetech.taskmanagement.repository;
 
 import com.raisetech.taskmanagement.entity.Priority;
-import com.raisetech.taskmanagement.entity.Status;
 import com.raisetech.taskmanagement.entity.Task;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -15,11 +15,13 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             SELECT t FROM Task t
             WHERE (:q IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%', :q, '%'))
                               OR LOWER(t.description) LIKE LOWER(CONCAT('%', :q, '%')))
-              AND (:status IS NULL OR t.status = :status)
               AND (:priority IS NULL OR t.priority = :priority)
             ORDER BY t.position ASC NULLS LAST
             """)
     List<Task> searchTasks(@Param("q") String q,
-                           @Param("status") Status status,
                            @Param("priority") Priority priority);
+
+    @Modifying
+    @Query("DELETE FROM Task t WHERE t.columnId = :columnId")
+    void deleteByColumnId(@Param("columnId") Long columnId);
 }
