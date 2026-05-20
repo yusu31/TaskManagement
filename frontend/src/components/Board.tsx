@@ -79,6 +79,7 @@ export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDupl
         <React.Fragment key={col.id}>
           <ColumnComponent
             column={col}
+            colIndex={i}
             tasks={tasksByColumn[col.id] ?? []}
             onEdit={onEdit}
             onDelete={onDelete}

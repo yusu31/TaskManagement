@@ -254,3 +254,11 @@
 .submitButton:hover:not(:disabled) { filter: brightness(1.1); }
 .submitButton:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
 .submitButton:disabled { opacity: 0.6; cursor: not-allowed; }
+
+
+@media (max-width: 640px) {
+  .modal {
+    padding: 20px 16px 16px;
+    border-radius: 16px;
+  }
+}

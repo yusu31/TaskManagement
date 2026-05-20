@@ -78,3 +78,22 @@
   font-weight: 600;
   color: #10b981;
 }
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 5px 12px;
+    gap: 8px;
+  }
+
+  .statValue {
+    font-size: 0.82rem;
+  }
+
+  .statLabel {
+    font-size: 0.65rem;
+  }
+
+  .progressBar {
+    width: 60px;
+  }
+}

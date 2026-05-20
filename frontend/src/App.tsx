@@ -14,20 +14,20 @@ import { StatsPanel } from './components/StatsPanel';
 import styles from './App.module.css';
 
 type ThemeKey =
-  | 'lavender' | 'midnight' | 'sakura' | 'forest'
-  | 'ocean' | 'sunset' | 'mint' | 'sky' | 'coral' | 'ebony';
+  | 'rose' | 'blossom' | 'honey' | 'sunset' | 'sky'
+  | 'fog' | 'periwinkle' | 'wisteria' | 'sage' | 'seafoam';
 
 const THEMES: { key: ThemeKey; color: string; label: string }[] = [
-  { key: 'lavender', color: '#7c3aed', label: 'ラベンダー' },
-  { key: 'midnight', color: '#4c1d95', label: 'ミッドナイト' },
-  { key: 'sakura',   color: '#db2777', label: 'さくら' },
-  { key: 'forest',   color: '#15803d', label: 'フォレスト' },
-  { key: 'ocean',    color: '#1d4ed8', label: 'オーシャン' },
-  { key: 'sunset',   color: '#c2410c', label: 'サンセット' },
-  { key: 'mint',     color: '#0d9488', label: 'ミント' },
-  { key: 'sky',      color: '#0369a1', label: 'スカイ' },
-  { key: 'coral',    color: '#e11d48', label: 'コーラル' },
-  { key: 'ebony',    color: '#374151', label: 'エボニー' },
+  { key: 'rose',       color: '#e49aab', label: 'ローズ' },
+  { key: 'blossom',    color: '#d898b0', label: 'ブロッサム' },
+  { key: 'honey',      color: '#f5b994', label: 'ハニー' },
+  { key: 'sunset',     color: '#ee9c6a', label: 'サンセット' },
+  { key: 'sky',        color: '#7bbce0', label: 'スカイ' },
+  { key: 'fog',        color: '#8aa8b8', label: 'フォグ' },
+  { key: 'periwinkle', color: '#7a92f8', label: 'ペリウィンクル' },
+  { key: 'wisteria',   color: '#a0a8f0', label: 'ウィステリア' },
+  { key: 'sage',       color: '#5aaa96', label: 'セージ' },
+  { key: 'seafoam',    color: '#88c8b8', label: 'シーフォーム' },
 ];
 
 function App() {
@@ -37,8 +37,12 @@ function App() {
 
   const [filter, setFilter] = useState<FilterState>({ q: '', labels: [], deadline: null });
 
-  const [theme, setTheme]     = useState<ThemeKey>(() => (localStorage.getItem('taskboard_theme') as ThemeKey) ?? 'lavender');
-  const [compact, setCompact] = useState(() => localStorage.getItem('taskboard_compact') === 'true');
+  const [lightTheme, setLightTheme] = useState<ThemeKey>(
+    () => (localStorage.getItem('taskboard_theme') as ThemeKey) ?? 'rose'
+  );
+  const [darkMode, setDarkMode] = useState(
+    () => localStorage.getItem('taskboard_dark') === 'true'
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
 
@@ -58,16 +62,13 @@ function App() {
   const [newColumnName, setNewColumnName]   = useState('');
   const columnInputRef = useRef<HTMLInputElement>(null);
 
-  // ===== テーマ / コンパクト =====
+  // ===== テーマ適用 =====
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('taskboard_theme', theme);
-  }, [theme]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-compact', String(compact));
-    localStorage.setItem('taskboard_compact', String(compact));
-  }, [compact]);
+    const effectiveTheme = darkMode ? 'midnight' : lightTheme;
+    document.documentElement.setAttribute('data-theme', effectiveTheme);
+    localStorage.setItem('taskboard_theme', lightTheme);
+    localStorage.setItem('taskboard_dark', String(darkMode));
+  }, [lightTheme, darkMode]);
 
   // 設定ドロップダウンを外クリックで閉じる
   useEffect(() => {
@@ -212,7 +213,6 @@ function App() {
         return [...others, ...newTargetCol];
       });
 
-      // カラム間移動は致命的エラー（失敗したらロールバック）
       if (!isSameColumn) {
         try {
           await updateTask(taskId, {
@@ -229,7 +229,6 @@ function App() {
         }
       }
 
-      // 並び替え順の保存は非致命的（失敗しても表示は維持）
       reorderTasks(newOrder.map((t, i) => ({ id: t.id, position: i + 1 }))).catch(() => {});
     },
     [allTasks, refresh]
@@ -244,7 +243,6 @@ function App() {
   const handleEdit = (task: Task) => setEditingTask(task);
 
   const handleCreated = useCallback(() => {
-    // フィルター中に追加したタスクが見えなくなるのを防ぐ
     setFilter((prev) => ({ ...prev, deadline: null }));
     refresh();
   }, [refresh]);
@@ -387,35 +385,22 @@ function App() {
 
   return (
     <LabelColorContext.Provider value={labelColorMap}>
-    <div className={styles.app} data-compact={compact}>
+    <div className={styles.app}>
       <header className={styles.header}>
         <h1 className={styles.logo}>TaskBoard</h1>
 
         <div className={styles.headerSpacer} />
 
-        {/* テーマピッカー */}
-        <div className={styles.themePicker}>
-          {THEMES.map((t) => (
-            <button
-              key={t.key}
-              className={`${styles.themeDot} ${theme === t.key ? styles.themeDotActive : ''}`}
-              style={{ background: t.color }}
-              title={t.label}
-              onClick={() => setTheme(t.key)}
-            />
-          ))}
-        </div>
-
-        {/* コンパクトモード */}
+        {/* 🌙 ダークモードトグル */}
         <button
-          className={`${styles.headerIconBtn} ${compact ? styles.headerIconBtnActive : ''}`}
-          onClick={() => setCompact((v) => !v)}
-          title="コンパクトモード"
+          className={`${styles.headerIconBtn} ${darkMode ? styles.headerIconBtnActive : ''}`}
+          onClick={() => setDarkMode((v) => !v)}
+          title={darkMode ? 'ライトモードに戻す' : 'ダークモード'}
         >
-          ⊟
+          🌙
         </button>
 
-        {/* 設定ドロップダウン */}
+        {/* ⚙️ 設定ドロップダウン */}
         <div className={styles.settingsWrap} ref={settingsRef}>
           <button
             className={`${styles.settingsBtn} ${settingsOpen ? styles.settingsBtnActive : ''}`}
@@ -426,6 +411,24 @@ function App() {
           </button>
           {settingsOpen && (
             <div className={styles.settingsDropdown}>
+              {/* テーマピッカー */}
+              <div className={styles.themeSection}>
+                <span className={styles.themeSectionLabel}>テーマ</span>
+                <div className={styles.themeGrid}>
+                  {THEMES.map((t) => (
+                    <button
+                      key={t.key}
+                      className={`${styles.themeDot} ${lightTheme === t.key && !darkMode ? styles.themeDotActive : ''}`}
+                      style={{ background: t.color }}
+                      title={t.label}
+                      onClick={() => { setLightTheme(t.key); if (darkMode) setDarkMode(false); }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.settingsDivider} />
+
               <button className={styles.settingsItem} onClick={handleExportJson}>
                 <span className={styles.settingsItemIcon}>💾</span>
                 バックアップ
@@ -435,17 +438,10 @@ function App() {
                 onClick={() => { setIsArchivedOpen(true); setSettingsOpen(false); }}
               >
                 <span className={styles.settingsItemIcon}>📦</span>
-                アーカイブ済みカラム
+                リストのアーカイブ
                 {archivedCount > 0 && (
                   <span className={styles.settingsBadge}>{archivedCount}</span>
                 )}
-              </button>
-              <button
-                className={styles.settingsItem}
-                onClick={() => { setIsLabelManageOpen(true); setSettingsOpen(false); }}
-              >
-                <span className={styles.settingsItemIcon}>🏷️</span>
-                ラベル管理
               </button>
             </div>
           )}

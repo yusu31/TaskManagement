@@ -191,6 +191,13 @@
   padding: 20px 0;
 }
 
+@media (max-width: 640px) {
+  .column {
+    min-width: 240px;
+    width: 255px;
+  }
+}
+
 /* ドロップゾーン（カードとカードの間に表示されるライン） */
 .dropZone {
   height: 4px;

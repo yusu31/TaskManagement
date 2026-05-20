@@ -55,3 +55,10 @@
   padding: 24px;
   color: #7c6fa5;
 }
+
+@media (max-width: 640px) {
+  .board {
+    padding: 12px 8px;
+    gap: 0;
+  }
+}

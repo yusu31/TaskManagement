@@ -10,6 +10,7 @@ const PRIORITY_ORDER: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 
 interface Props {
   column: Column;
+  colIndex: number;
   tasks: Task[];
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
@@ -24,7 +25,7 @@ interface Props {
   onColorChange: (columnId: number, color: string) => void;
 }
 
-export function Column({ column, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange }: Props) {
+export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const lastDropIndexRef = useRef<number | null>(null);
@@ -100,7 +101,7 @@ export function Column({ column, tasks, onEdit, onDelete, onDuplicate, onAddTask
       {/* アクセントカラーバー（クリックでカラーピッカー）(D-03) */}
       <div
         className={styles.colorBar}
-        style={{ background: column.accentColor ?? 'linear-gradient(90deg, #a78bfa, #818cf8)' }}
+        style={{ background: column.accentColor ?? `var(--col-accent-${colIndex % 6})` }}
         title="クリックして色を変更"
         onClick={() => colorInputRef.current?.click()}
       >
@@ -108,7 +109,7 @@ export function Column({ column, tasks, onEdit, onDelete, onDuplicate, onAddTask
           ref={colorInputRef}
           type="color"
           className={styles.colorInput}
-          value={column.accentColor ?? '#a78bfa'}
+          value={column.accentColor ?? '#e49aab'}
           onChange={(e) => onColorChange(column.id, e.target.value)}
         />
       </div>
