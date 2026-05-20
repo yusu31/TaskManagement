@@ -2,7 +2,7 @@
   box-sizing: border-box;
 }
 
-/* ===== CSS 変数（ライトモード） ===== */
+/* ===== ベース変数（lavender = デフォルト） ===== */
 :root {
   --app-bg:        #f0ecff;
   --card-bg:       #faf9ff;
@@ -20,8 +20,24 @@
   --search-border: #e4d9ff;
 }
 
-/* ===== ダークモード ===== */
-[data-dark="true"] {
+[data-theme="lavender"] {
+  --app-bg:        #f0ecff;
+  --card-bg:       #faf9ff;
+  --card-border:   #ede9fe;
+  --card-shadow:   #ddd6fe;
+  --col-bg:        #ffffff;
+  --col-border:    #e8e2ff;
+  --col-shadow:    #d8d0f5;
+  --text-primary:  #3d3557;
+  --text-muted:    #7c6fa5;
+  --text-faint:    #b4aac8;
+  --header-bg:     #7c3aed;
+  --header-shadow: #5b21b6;
+  --search-bg:     #f5f0ff;
+  --search-border: #e4d9ff;
+}
+
+[data-theme="midnight"] {
   --app-bg:        #1a1625;
   --card-bg:       #252035;
   --card-border:   #3d3460;
@@ -38,13 +54,149 @@
   --search-border: #3a3255;
 }
 
+[data-theme="sakura"] {
+  --app-bg:        #fff1f5;
+  --card-bg:       #fff5f8;
+  --card-border:   #fce7ef;
+  --card-shadow:   #fbcfe8;
+  --col-bg:        #ffffff;
+  --col-border:    #fce7ef;
+  --col-shadow:    #f9a8d4;
+  --text-primary:  #831843;
+  --text-muted:    #be185d;
+  --text-faint:    #f9a8d4;
+  --header-bg:     #db2777;
+  --header-shadow: #9d174d;
+  --search-bg:     #fff5f8;
+  --search-border: #fce7ef;
+}
+
+[data-theme="forest"] {
+  --app-bg:        #f0fdf4;
+  --card-bg:       #f8fff9;
+  --card-border:   #dcfce7;
+  --card-shadow:   #bbf7d0;
+  --col-bg:        #ffffff;
+  --col-border:    #dcfce7;
+  --col-shadow:    #86efac;
+  --text-primary:  #14532d;
+  --text-muted:    #166534;
+  --text-faint:    #86efac;
+  --header-bg:     #15803d;
+  --header-shadow: #14532d;
+  --search-bg:     #f0fdf4;
+  --search-border: #dcfce7;
+}
+
+[data-theme="ocean"] {
+  --app-bg:        #eff6ff;
+  --card-bg:       #f0f8ff;
+  --card-border:   #dbeafe;
+  --card-shadow:   #bfdbfe;
+  --col-bg:        #ffffff;
+  --col-border:    #dbeafe;
+  --col-shadow:    #93c5fd;
+  --text-primary:  #1e3a5f;
+  --text-muted:    #1d4ed8;
+  --text-faint:    #93c5fd;
+  --header-bg:     #1d4ed8;
+  --header-shadow: #1e40af;
+  --search-bg:     #eff6ff;
+  --search-border: #dbeafe;
+}
+
+[data-theme="sunset"] {
+  --app-bg:        #fff7ed;
+  --card-bg:       #fffbf5;
+  --card-border:   #fed7aa;
+  --card-shadow:   #fdba74;
+  --col-bg:        #ffffff;
+  --col-border:    #fed7aa;
+  --col-shadow:    #fb923c;
+  --text-primary:  #7c2d12;
+  --text-muted:    #c2410c;
+  --text-faint:    #fdba74;
+  --header-bg:     #c2410c;
+  --header-shadow: #9a3412;
+  --search-bg:     #fff7ed;
+  --search-border: #fed7aa;
+}
+
+[data-theme="mint"] {
+  --app-bg:        #f0fdfa;
+  --card-bg:       #f5feff;
+  --card-border:   #ccfbf1;
+  --card-shadow:   #99f6e4;
+  --col-bg:        #ffffff;
+  --col-border:    #ccfbf1;
+  --col-shadow:    #5eead4;
+  --text-primary:  #134e4a;
+  --text-muted:    #0d9488;
+  --text-faint:    #5eead4;
+  --header-bg:     #0d9488;
+  --header-shadow: #0f766e;
+  --search-bg:     #f0fdfa;
+  --search-border: #ccfbf1;
+}
+
+[data-theme="sky"] {
+  --app-bg:        #f0f9ff;
+  --card-bg:       #f5fcff;
+  --card-border:   #bae6fd;
+  --card-shadow:   #7dd3fc;
+  --col-bg:        #ffffff;
+  --col-border:    #bae6fd;
+  --col-shadow:    #38bdf8;
+  --text-primary:  #0c4a6e;
+  --text-muted:    #0369a1;
+  --text-faint:    #7dd3fc;
+  --header-bg:     #0369a1;
+  --header-shadow: #075985;
+  --search-bg:     #f0f9ff;
+  --search-border: #bae6fd;
+}
+
+[data-theme="coral"] {
+  --app-bg:        #fff1f2;
+  --card-bg:       #fff5f6;
+  --card-border:   #fecdd3;
+  --card-shadow:   #fda4af;
+  --col-bg:        #ffffff;
+  --col-border:    #fecdd3;
+  --col-shadow:    #fb7185;
+  --text-primary:  #881337;
+  --text-muted:    #e11d48;
+  --text-faint:    #fda4af;
+  --header-bg:     #e11d48;
+  --header-shadow: #be123c;
+  --search-bg:     #fff1f2;
+  --search-border: #fecdd3;
+}
+
+[data-theme="ebony"] {
+  --app-bg:        #1f2937;
+  --card-bg:       #111827;
+  --card-border:   #374151;
+  --card-shadow:   #0f172a;
+  --col-bg:        #1a2332;
+  --col-border:    #374151;
+  --col-shadow:    #0f172a;
+  --text-primary:  #f9fafb;
+  --text-muted:    #9ca3af;
+  --text-faint:    #6b7280;
+  --header-bg:     #374151;
+  --header-shadow: #1f2937;
+  --search-bg:     #1f2937;
+  --search-border: #374151;
+}
+
 body {
   margin: 0;
   font-family: 'Segoe UI', 'Hiragino Sans', 'Yu Gothic', sans-serif;
   background: var(--app-bg);
   color: var(--text-primary);
   min-height: 100vh;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.25s, color 0.25s;
 }
 
 #root {

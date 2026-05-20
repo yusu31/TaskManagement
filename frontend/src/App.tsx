@@ -13,6 +13,23 @@ import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
 import { StatsPanel } from './components/StatsPanel';
 import styles from './App.module.css';
 
+type ThemeKey =
+  | 'lavender' | 'midnight' | 'sakura' | 'forest'
+  | 'ocean' | 'sunset' | 'mint' | 'sky' | 'coral' | 'ebony';
+
+const THEMES: { key: ThemeKey; color: string; label: string }[] = [
+  { key: 'lavender', color: '#7c3aed', label: 'ラベンダー' },
+  { key: 'midnight', color: '#4c1d95', label: 'ミッドナイト' },
+  { key: 'sakura',   color: '#db2777', label: 'さくら' },
+  { key: 'forest',   color: '#15803d', label: 'フォレスト' },
+  { key: 'ocean',    color: '#1d4ed8', label: 'オーシャン' },
+  { key: 'sunset',   color: '#c2410c', label: 'サンセット' },
+  { key: 'mint',     color: '#0d9488', label: 'ミント' },
+  { key: 'sky',      color: '#0369a1', label: 'スカイ' },
+  { key: 'coral',    color: '#e11d48', label: 'コーラル' },
+  { key: 'ebony',    color: '#374151', label: 'エボニー' },
+];
+
 function App() {
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [columns, setColumns]   = useState<Column[]>([]);
@@ -20,50 +37,49 @@ function App() {
 
   const [filter, setFilter] = useState<FilterState>({ q: '', labels: [], deadline: null });
 
-  // UI モード
-  const [darkMode, setDarkMode]   = useState(() => localStorage.getItem('taskboard_dark') === 'true');
-  const [compact, setCompact]     = useState(() => localStorage.getItem('taskboard_compact') === 'true');
-  const [bgColor, setBgColor]     = useState(() => localStorage.getItem('taskboard_bg') ?? '');
+  const [theme, setTheme]     = useState<ThemeKey>(() => (localStorage.getItem('taskboard_theme') as ThemeKey) ?? 'lavender');
+  const [compact, setCompact] = useState(() => localStorage.getItem('taskboard_compact') === 'true');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
 
-  // タスク登録モーダル
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-
-  // タスク編集モーダル
   const [editingTask, setEditingTask] = useState<Task | null>(null);
-
-  // ラベル管理モーダル
   const [isLabelManageOpen, setIsLabelManageOpen] = useState(false);
-
-  // アーカイブ済みカラムモーダル
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
 
-  // ラベル色マップ
   const [storedColorMap, setStoredColorMap] = useState<Record<string, number>>(() => {
     try { return JSON.parse(localStorage.getItem('taskboard_label_colors') ?? '{}'); }
     catch { return {}; }
   });
 
-  // カラム追加フォーム
   const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [newColumnName, setNewColumnName]   = useState('');
   const columnInputRef = useRef<HTMLInputElement>(null);
 
-  // ===== ダークモード / コンパクト / 背景 =====
+  // ===== テーマ / コンパクト =====
   useEffect(() => {
-    document.documentElement.setAttribute('data-dark', String(darkMode));
-    localStorage.setItem('taskboard_dark', String(darkMode));
-  }, [darkMode]);
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('taskboard_theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-compact', String(compact));
     localStorage.setItem('taskboard_compact', String(compact));
   }, [compact]);
 
+  // 設定ドロップダウンを外クリックで閉じる
   useEffect(() => {
-    localStorage.setItem('taskboard_bg', bgColor);
-  }, [bgColor]);
+    if (!settingsOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [settingsOpen]);
 
   // ===== データ読み込み =====
   const [refreshKey, setRefreshKey]         = useState(0);
@@ -196,8 +212,9 @@ function App() {
         return [...others, ...newTargetCol];
       });
 
-      try {
-        if (!isSameColumn) {
+      // カラム間移動は致命的エラー（失敗したらロールバック）
+      if (!isSameColumn) {
+        try {
           await updateTask(taskId, {
             title: task.title,
             description: task.description ?? undefined,
@@ -205,13 +222,15 @@ function App() {
             columnId: newColumnId,
             dueDate: task.dueDate ?? undefined,
           });
+        } catch {
+          refresh();
+          alert('移動に失敗しました。もう一度お試しください。');
+          return;
         }
-        // 並び替え後の順序を DB 保存
-        await reorderTasks(newOrder.map((t, i) => ({ id: t.id, position: i + 1 })));
-      } catch {
-        refresh();
-        alert('移動に失敗しました。もう一度お試しください。');
       }
+
+      // 並び替え順の保存は非致命的（失敗しても表示は維持）
+      reorderTasks(newOrder.map((t, i) => ({ id: t.id, position: i + 1 }))).catch(() => {});
     },
     [allTasks, refresh]
   );
@@ -223,7 +242,13 @@ function App() {
   };
 
   const handleEdit = (task: Task) => setEditingTask(task);
-  const handleCreated = () => refresh();
+
+  const handleCreated = useCallback(() => {
+    // フィルター中に追加したタスクが見えなくなるのを防ぐ
+    setFilter((prev) => ({ ...prev, deadline: null }));
+    refresh();
+  }, [refresh]);
+
   const handleUpdated = () => refresh();
   const handleEditClose = () => setEditingTask(null);
 
@@ -255,7 +280,7 @@ function App() {
     }
   }, [refresh]);
 
-  // ===== JSON エクスポート (A-04) =====
+  // ===== バックアップ (A-04) =====
   const handleExportJson = useCallback(() => {
     const data = {
       exportedAt: new Date().toISOString(),
@@ -271,6 +296,7 @@ function App() {
     a.download = `taskboard-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    setSettingsOpen(false);
   }, [allTasks, columns]);
 
   // ===== カラム追加 =====
@@ -359,26 +385,28 @@ function App() {
     }
   }, [refresh]);
 
-  const boardStyle = bgColor
-    ? { background: bgColor }
-    : undefined;
-
   return (
     <LabelColorContext.Provider value={labelColorMap}>
-    <div className={styles.app} data-dark={darkMode} data-compact={compact}>
+    <div className={styles.app} data-compact={compact}>
       <header className={styles.header}>
         <h1 className={styles.logo}>TaskBoard</h1>
 
         <div className={styles.headerSpacer} />
 
-        {/* 統計・エクスポート・モードボタン群 */}
-        <button
-          className={styles.headerIconBtn}
-          onClick={handleExportJson}
-          title="JSON エクスポート"
-        >
-          💾
-        </button>
+        {/* テーマピッカー */}
+        <div className={styles.themePicker}>
+          {THEMES.map((t) => (
+            <button
+              key={t.key}
+              className={`${styles.themeDot} ${theme === t.key ? styles.themeDotActive : ''}`}
+              style={{ background: t.color }}
+              title={t.label}
+              onClick={() => setTheme(t.key)}
+            />
+          ))}
+        </div>
+
+        {/* コンパクトモード */}
         <button
           className={`${styles.headerIconBtn} ${compact ? styles.headerIconBtnActive : ''}`}
           onClick={() => setCompact((v) => !v)}
@@ -386,35 +414,44 @@ function App() {
         >
           ⊟
         </button>
-        <button
-          className={`${styles.headerIconBtn} ${darkMode ? styles.headerIconBtnActive : ''}`}
-          onClick={() => setDarkMode((v) => !v)}
-          title="ダークモード"
-        >
-          🌙
-        </button>
 
-        {/* 背景カラーピッカー */}
-        <label className={styles.bgPickerLabel} title="背景色を変更">
-          🎨
-          <input
-            type="color"
-            className={styles.bgPickerInput}
-            value={bgColor || '#f5f3ff'}
-            onChange={(e) => setBgColor(e.target.value)}
-          />
-        </label>
-
-        <button
-          className={styles.archiveBtn}
-          onClick={() => setIsArchivedOpen(true)}
-          title="アーカイブ済みカラム"
-        >
-          📦
-          {archivedCount > 0 && (
-            <span className={styles.archiveBadge}>{archivedCount}</span>
+        {/* 設定ドロップダウン */}
+        <div className={styles.settingsWrap} ref={settingsRef}>
+          <button
+            className={`${styles.settingsBtn} ${settingsOpen ? styles.settingsBtnActive : ''}`}
+            onClick={() => setSettingsOpen((v) => !v)}
+            title="設定"
+          >
+            ⚙️
+          </button>
+          {settingsOpen && (
+            <div className={styles.settingsDropdown}>
+              <button className={styles.settingsItem} onClick={handleExportJson}>
+                <span className={styles.settingsItemIcon}>💾</span>
+                バックアップ
+              </button>
+              <button
+                className={styles.settingsItem}
+                onClick={() => { setIsArchivedOpen(true); setSettingsOpen(false); }}
+              >
+                <span className={styles.settingsItemIcon}>📦</span>
+                アーカイブ済みカラム
+                {archivedCount > 0 && (
+                  <span className={styles.settingsBadge}>{archivedCount}</span>
+                )}
+              </button>
+              <button
+                className={styles.settingsItem}
+                onClick={() => { setIsLabelManageOpen(true); setSettingsOpen(false); }}
+              >
+                <span className={styles.settingsItemIcon}>🏷️</span>
+                ラベル管理
+              </button>
+            </div>
           )}
-        </button>
+        </div>
+
+        {/* カラム追加 */}
         {isAddingColumn ? (
           <div className={styles.addColumnForm}>
             <input
@@ -460,7 +497,6 @@ function App() {
         onDeleteColumn={handleDeleteColumn}
         onColumnReorder={handleColumnReorder}
         onColumnColorChange={handleColumnColorChange}
-        boardStyle={boardStyle}
       />
 
       {isCreateModalOpen && addingColumnId !== null && (

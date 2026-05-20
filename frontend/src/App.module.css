@@ -11,7 +11,7 @@
   padding: 0 24px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 56px;
   box-shadow: 0 3px 0 var(--header-shadow);
 }
@@ -23,37 +23,121 @@
   letter-spacing: 0.05em;
 }
 
-/* ロゴとボタンの間を広げてボタンを右端に寄せる */
 .headerSpacer {
   flex: 1;
 }
 
-/* 📦 アーカイブ済みカラムボタン */
-.archiveBtn {
+/* ===== テーマピッカー ===== */
+.themePicker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 99px;
+  padding: 4px 8px;
+}
+
+.themeDot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.12s, border-color 0.12s;
+  flex-shrink: 0;
+}
+
+.themeDot:hover {
+  transform: scale(1.2);
+}
+
+.themeDotActive {
+  border-color: #fff;
+  transform: scale(1.25);
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,0.5);
+}
+
+/* ===== 設定ドロップダウン ===== */
+.settingsWrap {
   position: relative;
+  flex-shrink: 0;
+}
+
+.settingsBtn {
   background: rgba(255, 255, 255, 0.15);
   border: none;
   color: #fff;
-  font-size: 1.1rem;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  font-size: 1rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: background 0.15s;
+}
+
+.settingsBtn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.settingsBtnActive {
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
+}
+
+.settingsDropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: var(--col-bg);
+  border: 1.5px solid var(--col-border);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15), 0 3px 0 var(--col-shadow);
+  min-width: 180px;
+  overflow: hidden;
+  z-index: 200;
+  animation: dropdownIn 0.12s ease-out;
+}
+
+@keyframes dropdownIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.settingsItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.settingsItem:hover {
+  background: var(--app-bg);
+}
+
+.settingsItem + .settingsItem {
+  border-top: 1px solid var(--col-border);
+}
+
+.settingsItemIcon {
+  font-size: 1rem;
   flex-shrink: 0;
 }
 
-.archiveBtn:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.archiveBadge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
+.settingsBadge {
+  margin-left: auto;
   background: #ef4444;
   color: #fff;
   font-size: 0.62rem;
@@ -64,12 +148,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 3px;
-  line-height: 1;
-  pointer-events: none;
+  padding: 0 4px;
 }
 
-/* 🗂 カラム追加ボタン */
+/* ===== 汎用ヘッダーアイコンボタン ===== */
+.headerIconBtn {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #fff;
+  font-size: 1rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.headerIconBtn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.headerIconBtnActive {
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
+}
+
+/* ===== カラム追加 ===== */
 .addColumnBtn {
   background: rgba(255, 255, 255, 0.15);
   border: 2px dashed rgba(255, 255, 255, 0.5);
@@ -91,7 +199,6 @@
   border-color: rgba(255, 255, 255, 0.8);
 }
 
-/* カラム追加フォーム（ボタンの右に展開） */
 .addColumnForm {
   display: flex;
   align-items: center;
@@ -159,60 +266,4 @@
 
 .addColumnCancel:hover {
   background: rgba(255, 255, 255, 0.25);
-}
-
-/* 汎用ヘッダーアイコンボタン */
-.headerIconBtn {
-  background: rgba(255, 255, 255, 0.15);
-  border: none;
-  color: #fff;
-  font-size: 1rem;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s;
-  flex-shrink: 0;
-}
-
-.headerIconBtn:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-.headerIconBtnActive {
-  background: rgba(255, 255, 255, 0.35);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
-}
-
-/* 背景カラーピッカーラベル */
-.bgPickerLabel {
-  background: rgba(255, 255, 255, 0.15);
-  border: none;
-  color: #fff;
-  font-size: 1rem;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  transition: background 0.15s;
-  flex-shrink: 0;
-}
-
-.bgPickerLabel:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-.bgPickerInput {
-  position: absolute;
-  width: 0;
-  height: 0;
-  opacity: 0;
-  pointer-events: none;
 }

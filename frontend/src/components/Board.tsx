@@ -16,10 +16,9 @@ interface Props {
   onDeleteColumn: (columnId: number) => void;
   onColumnReorder: (columnId: number, toIndex: number) => void;
   onColumnColorChange: (columnId: number, color: string) => void;
-  boardStyle?: React.CSSProperties;
 }
 
-export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColumnReorder, onColumnColorChange, boardStyle }: Props) {
+export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColumnReorder, onColumnColorChange }: Props) {
   const [draggingColId, setDraggingColId]       = useState<number | null>(null);
   const [colDropIndex, setColDropIndex]         = useState<number | null>(null);
   const [draggingColHeight, setDraggingColHeight] = useState<number>(200);
@@ -63,7 +62,7 @@ export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDupl
   if (error)   return <p className={styles.error}>{error}</p>;
 
   return (
-    <div className={styles.board} style={boardStyle}>
+    <div className={styles.board}>
       <div
         className={`${styles.colDropZone} ${colDropIndex === 0 ? styles.colDropZoneActive : ''}`}
         onDragOver={(e) => handleZoneDragOver(e, 0)}

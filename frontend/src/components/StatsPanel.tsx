@@ -33,7 +33,7 @@ export function StatsPanel({ tasks, columns }: Props) {
       <div className={styles.stat}>
         <span className={styles.statIcon}>📋</span>
         <span className={styles.statValue}>{stats.total}</span>
-        <span className={styles.statLabel}>件</span>
+        <span className={styles.statLabel}>全タスク</span>
       </div>
 
       <div className={styles.divider} />
