@@ -1,5 +1,12 @@
 export type Priority = 'HIGH' | 'MEDIUM' | 'LOW';
-export type Status = 'TODO' | 'IN_PROGRESS' | 'DONE';
+
+export interface Column {
+  id: number;
+  name: string;
+  position: number;
+  createdAt: string;
+  archivedAt: string | null;
+}
 
 // 色相を45度間隔で8色 → その中間8色の順に並べた16色パレット
 // 隣り合う色同士が最大限離れるよう設計
@@ -40,7 +47,7 @@ export interface Task {
   title: string;
   description: string | null;
   priority: Priority;
-  status: Status;
+  columnId: number;
   position: number | null;
   dueDate: string | null;
   labels: string[];
@@ -50,7 +57,6 @@ export interface Task {
 
 export interface SearchParams {
   q?: string;
-  status?: string;
   priority?: string;
 }
 
@@ -65,7 +71,7 @@ export interface CreateTaskInput {
   title: string;
   description?: string;
   priority?: Priority;
-  status?: Status;
+  columnId: number;
   dueDate?: string;
   labels?: string[];
 }
@@ -75,7 +81,7 @@ export interface UpdateTaskInput {
   title: string;
   description?: string;
   priority?: Priority;
-  status?: Status;
+  columnId: number;
   dueDate?: string;
   labels?: string[];
 }

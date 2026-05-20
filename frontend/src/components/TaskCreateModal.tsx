@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CreateTaskInput, Priority, Status } from '../types/task';
+import type { CreateTaskInput, Priority } from '../types/task';
 import { getLabelStyle } from '../types/task';
 import { useLabelColor } from '../context/LabelColorContext';
 import { createTask } from '../api/taskApi';
@@ -8,16 +8,15 @@ import styles from './TaskCreateModal.module.css';
 interface Props {
   onClose: () => void;
   onCreated: () => void;
-  initialStatus?: Status;
-  allLabels?: string[];  // 過去に登録されたラベル一覧（サジェスト表示用）
+  initialColumnId: number;
+  allLabels?: string[];
 }
 
-export function TaskCreateModal({ onClose, onCreated, initialStatus, allLabels = [] }: Props) {
+export function TaskCreateModal({ onClose, onCreated, initialColumnId, allLabels = [] }: Props) {
   const colorMap = useLabelColor();
   const [title, setTitle]             = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority]       = useState<Priority>('MEDIUM');
-  const status: Status                = initialStatus ?? 'TODO';
   const [dueDate, setDueDate]         = useState('');
   const [labels, setLabels]           = useState<string[]>([]);
   const [labelInput, setLabelInput]   = useState('');
@@ -55,7 +54,7 @@ export function TaskCreateModal({ onClose, onCreated, initialStatus, allLabels =
       title,
       description: description || undefined,
       priority,
-      status,
+      columnId: initialColumnId,
       dueDate: dueDate || undefined,
       labels,
     };

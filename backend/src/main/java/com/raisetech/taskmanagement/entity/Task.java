@@ -25,8 +25,8 @@ public class Task {
     @Enumerated(EnumType.STRING)
     private Priority priority;
 
-    @Enumerated(EnumType.STRING)
-    private Status status;
+    @Column(name = "column_id")
+    private Long columnId;
 
     private Integer position;
 
@@ -67,8 +67,8 @@ public class Task {
     public Priority getPriority() { return priority; }
     public void setPriority(Priority priority) { this.priority = priority; }
 
-    public Status getStatus() { return status; }
-    public void setStatus(Status status) { this.status = status; }
+    public Long getColumnId() { return columnId; }
+    public void setColumnId(Long columnId) { this.columnId = columnId; }
 
     public Integer getPosition() { return position; }
     public void setPosition(Integer position) { this.position = position; }

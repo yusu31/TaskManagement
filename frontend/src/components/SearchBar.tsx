@@ -9,7 +9,6 @@ interface Props {
   totalCount: number;
   filteredCount: number;
   allLabels: string[];
-  doneCount: number;
   onLabelManage: () => void;
 }
 
@@ -17,8 +16,8 @@ export function SearchBar({
   filter,
   onFilterChange,
   totalCount,
+  filteredCount,
   allLabels,
-  doneCount,
   onLabelManage,
 }: Props) {
   const colorMap = useLabelColor();
@@ -93,17 +92,11 @@ export function SearchBar({
         🏷️
       </button>
 
-      {/* 進捗表示（右端） */}
+      {/* タスク件数（右端） */}
       <div className={styles.progressWrap}>
         <span className={styles.progressText}>
-          {doneCount} / {totalCount} 件
+          {filteredCount} / {totalCount} 件
         </span>
-        <div className={styles.progressBar}>
-          <div
-            className={styles.progressFill}
-            style={{ width: totalCount > 0 ? `${(doneCount / totalCount) * 100}%` : '0%' }}
-          />
-        </div>
       </div>
     </div>
   );

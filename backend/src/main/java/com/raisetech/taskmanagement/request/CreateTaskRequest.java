@@ -1,8 +1,8 @@
 package com.raisetech.taskmanagement.request;
 
 import com.raisetech.taskmanagement.entity.Priority;
-import com.raisetech.taskmanagement.entity.Status;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
@@ -15,10 +15,10 @@ public class CreateTaskRequest {
 
     private String description;
 
-    // Enum型にすることで、不正な値（"INVALID" など）はJSONデシリアライズの時点で400エラーになる
     private Priority priority;
 
-    private Status status;
+    @NotNull(message = "カラムIDは必須です")
+    private Long columnId;
 
     private LocalDate dueDate;
 
@@ -33,8 +33,8 @@ public class CreateTaskRequest {
     public Priority getPriority() { return priority; }
     public void setPriority(Priority priority) { this.priority = priority; }
 
-    public Status getStatus() { return status; }
-    public void setStatus(Status status) { this.status = status; }
+    public Long getColumnId() { return columnId; }
+    public void setColumnId(Long columnId) { this.columnId = columnId; }
 
     public LocalDate getDueDate() { return dueDate; }
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }

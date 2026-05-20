@@ -26,6 +26,47 @@
   flex: 1;
 }
 
+/* 📦 アーカイブ済みカラムボタン */
+.archiveBtn {
+  position: relative;
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #fff;
+  font-size: 1.1rem;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.archiveBtn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.archiveBadge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  line-height: 1;
+  pointer-events: none;
+}
+
 /* 🗂 カラム追加ボタン */
 .addColumnBtn {
   background: rgba(255, 255, 255, 0.15);

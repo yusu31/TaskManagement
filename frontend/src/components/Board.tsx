@@ -1,47 +1,105 @@
-import type { Task, Status } from '../types/task';
-import { Column } from './Column';
+import React, { useState, useCallback } from 'react';
+import type { Task, Column } from '../types/task';
+import { Column as ColumnComponent } from './Column';
 import styles from './Board.module.css';
 
-const COLUMN_DEFS = [
-  { status: 'TODO' as Status,        label: '未着手', colorBar: '#a78bfa', titleColor: '#6d28d9' },
-  { status: 'IN_PROGRESS' as Status, label: '進行中', colorBar: '#60a5fa', titleColor: '#1d4ed8' },
-  { status: 'DONE' as Status,        label: '完了',   colorBar: '#34d399', titleColor: '#059669' },
-];
-
 interface Props {
+  columns: Column[];
   tasks: Task[];
   loading: boolean;
   error: string | null;
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
-  onAddTask: (status: Status) => void;
-  onDrop: (taskId: number, newStatus: Status, toIndex: number) => void;
+  onAddTask: (columnId: number) => void;
+  onDrop: (taskId: number, newColumnId: number, toIndex: number) => void;
+  onDeleteColumn: (columnId: number) => void;
+  onColumnReorder: (columnId: number, toIndex: number) => void;
 }
 
-export function Board({ tasks, loading, error, onEdit, onDelete, onAddTask, onDrop }: Props) {
+export function Board({ columns, tasks, loading, error, onEdit, onDelete, onAddTask, onDrop, onDeleteColumn, onColumnReorder }: Props) {
+  const [draggingColId, setDraggingColId]       = useState<number | null>(null);
+  const [colDropIndex, setColDropIndex]         = useState<number | null>(null);
+  const [draggingColHeight, setDraggingColHeight] = useState<number>(200);
+
+  const tasksByColumn: Record<number, Task[]> = {};
+  columns.forEach((col) => {
+    tasksByColumn[col.id] = tasks.filter((t) => t.columnId === col.id);
+  });
+
+  const handleColDragStart = useCallback((e: React.DragEvent, columnId: number, height: number) => {
+    e.dataTransfer.setData('colId', String(columnId));
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(() => { setDraggingColId(columnId); setDraggingColHeight(height); }, 0);
+  }, []);
+
+  const handleColDragEnd = useCallback(() => {
+    setDraggingColId(null);
+    setColDropIndex(null);
+  }, []);
+
+  const handleZoneDragOver = (e: React.DragEvent, index: number) => {
+    if (!e.dataTransfer.types.includes('colid')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setColDropIndex(index);
+  };
+
+  const handleZoneDragLeave = () => {
+    setColDropIndex(null);
+  };
+
+  const handleZoneDrop = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    const colId = Number(e.dataTransfer.getData('colId'));
+    setColDropIndex(null);
+    setDraggingColId(null);
+    if (colId) onColumnReorder(colId, index);
+  };
+
   if (loading) return <p className={styles.loading}>読み込み中...</p>;
   if (error)   return <p className={styles.error}>{error}</p>;
 
-  // カラムごとにタスクを振り分ける（ソートは Column 内で行う）
-  const tasksByStatus = Object.fromEntries(
-    COLUMN_DEFS.map((col) => [
-      col.status,
-      tasks.filter((t) => t.status === col.status),
-    ])
-  );
-
   return (
     <div className={styles.board}>
-      {COLUMN_DEFS.map((col) => (
-        <Column
-          key={col.status}
-          column={col}
-          tasks={tasksByStatus[col.status] ?? []}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onAddTask={onAddTask}
-          onDrop={onDrop}
+      <div
+        className={`${styles.colDropZone} ${colDropIndex === 0 ? styles.colDropZoneActive : ''}`}
+        onDragOver={(e) => handleZoneDragOver(e, 0)}
+        onDragLeave={handleZoneDragLeave}
+        onDrop={(e) => handleZoneDrop(e, 0)}
+      >
+        <div
+          className={styles.colDropZoneInner}
+          style={colDropIndex === 0 ? { height: draggingColHeight } : undefined}
         />
+      </div>
+
+      {columns.map((col, i) => (
+        <React.Fragment key={col.id}>
+          <ColumnComponent
+            column={col}
+            tasks={tasksByColumn[col.id] ?? []}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onAddTask={onAddTask}
+            onDrop={onDrop}
+            onDeleteColumn={onDeleteColumn}
+            onColDragStart={handleColDragStart}
+            onColDragEnd={handleColDragEnd}
+            isDraggingThis={draggingColId === col.id}
+            isAnyColDragging={draggingColId !== null}
+          />
+          <div
+            className={`${styles.colDropZone} ${colDropIndex === i + 1 ? styles.colDropZoneActive : ''}`}
+            onDragOver={(e) => handleZoneDragOver(e, i + 1)}
+            onDragLeave={handleZoneDragLeave}
+            onDrop={(e) => handleZoneDrop(e, i + 1)}
+          >
+            <div
+              className={styles.colDropZoneInner}
+              style={colDropIndex === i + 1 ? { height: draggingColHeight } : undefined}
+            />
+          </div>
+        </React.Fragment>
       ))}
     </div>
   );

@@ -30,9 +30,8 @@ public class TaskController {
     @GetMapping("/search")
     public ResponseEntity<List<Task>> searchTasks(
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) String status,
             @RequestParam(required = false) String priority) {
-        return ResponseEntity.ok(taskService.searchTasks(q, status, priority));
+        return ResponseEntity.ok(taskService.searchTasks(q, priority));
     }
 
     @GetMapping("/{id}")

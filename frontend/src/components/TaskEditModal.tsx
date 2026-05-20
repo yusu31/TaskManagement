@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Task, UpdateTaskInput, Priority } from '../types/task';
+import type { Task, UpdateTaskInput, Priority, Column } from '../types/task';
 import { getLabelStyle } from '../types/task';
 import { useLabelColor } from '../context/LabelColorContext';
 import { updateTask } from '../api/taskApi';
@@ -7,16 +7,18 @@ import styles from './TaskCreateModal.module.css';
 
 interface Props {
   task: Task;
+  columns: Column[];
   onClose: () => void;
   onUpdated: () => void;
   allLabels?: string[];
 }
 
-export function TaskEditModal({ task, onClose, onUpdated, allLabels = [] }: Props) {
+export function TaskEditModal({ task, columns, onClose, onUpdated, allLabels = [] }: Props) {
   const colorMap = useLabelColor();
   const [title, setTitle]             = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
   const [priority, setPriority]       = useState<Priority>(task.priority);
+  const [columnId, setColumnId]       = useState<number>(task.columnId);
   const [dueDate, setDueDate]         = useState(task.dueDate ?? '');
   const [labels, setLabels]           = useState<string[]>(task.labels ?? []);
   const [labelInput, setLabelInput]   = useState('');
@@ -53,7 +55,7 @@ export function TaskEditModal({ task, onClose, onUpdated, allLabels = [] }: Prop
       title,
       description: description || undefined,
       priority,
-      status: task.status,
+      columnId,
       dueDate: dueDate || undefined,
       labels,
     };
@@ -117,6 +119,20 @@ export function TaskEditModal({ task, onClose, onUpdated, allLabels = [] }: Prop
                 onClick={() => setPriority('HIGH')}>🔴 高</button>
             </div>
           </div>
+
+          {/* カラム（移動先） */}
+          <label className={styles.fieldLabel}>
+            カラム
+            <select
+              className={styles.input}
+              value={columnId}
+              onChange={(e) => setColumnId(Number(e.target.value))}
+            >
+              {columns.map((col) => (
+                <option key={col.id} value={col.id}>{col.name}</option>
+              ))}
+            </select>
+          </label>
 
           {/* 期限 */}
           <label className={styles.fieldLabel}>
