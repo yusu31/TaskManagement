@@ -25,9 +25,10 @@ interface Props {
   onColorChange: (columnId: number, color: string) => void;
   selectedIds: number[];
   onSelectTask: (id: number) => void;
+  onBulkDrop: (newColumnId: number) => void;
 }
 
-export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask }: Props) {
+export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask, onBulkDrop }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const lastDropIndexRef = useRef<number | null>(null);
@@ -73,10 +74,16 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
   const handleColumnDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const taskId = Number(e.dataTransfer.getData('taskId'));
+    const isBulk = e.dataTransfer.getData('bulkDrag') === 'true';
     const di = lastDropIndexRef.current ?? sortedTasks.length;
     setDropIndex(null);
     lastDropIndexRef.current = null;
-    if (taskId) onDrop(taskId, column.id, di);
+    if (!taskId) return;
+    if (isBulk) {
+      onBulkDrop(column.id);
+    } else {
+      onDrop(taskId, column.id, di);
+    }
   };
 
   const handleZoneDragOver = (e: React.DragEvent, index: number) => {
@@ -88,7 +95,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
   };
 
   const deleteMessage = tasks.length > 0
-    ? `「${column.name}」を削除します。このカラムのタスク ${tasks.length} 件も一緒に削除されます。よろしいですか？`
+    ? `「${column.name}」を削除します。このリストのタスク ${tasks.length} 件も一緒に削除されます。よろしいですか？`
     : undefined;
 
   return (

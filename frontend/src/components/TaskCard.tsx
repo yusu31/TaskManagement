@@ -37,6 +37,9 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('taskId', String(task.id));
+    if (isSelected && isSelectionMode) {
+      e.dataTransfer.setData('bulkDrag', 'true');
+    }
     e.dataTransfer.effectAllowed = 'move';
     e.stopPropagation();
     setTimeout(() => setIsDragging(true), 0);

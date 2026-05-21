@@ -317,7 +317,7 @@ function App() {
       await createColumn(newColumnName.trim());
       refresh();
     } catch {
-      alert('カラムの追加に失敗しました。');
+      alert('リストの追加に失敗しました。');
     }
     handleCancelAddColumn();
   };
@@ -359,7 +359,7 @@ function App() {
       await reorderColumns(reordered.map((c, i) => ({ id: c.id, position: i + 1 })));
     } catch {
       refresh();
-      alert('カラムの並び替えに失敗しました。');
+      alert('リストの並び替えに失敗しました。');
     }
   }, [columns, refresh]);
 
@@ -525,17 +525,8 @@ function App() {
       {selectedIds.length > 0 && (
         <div className={styles.selectionBar}>
           <span className={styles.selectionInfo}>{selectedIds.length}件選択中</span>
+          <span className={styles.selectionHint}>選択中のタスクをドラッグして別リストへ移動できます</span>
           <div className={styles.selectionActions}>
-            <select
-              className={styles.selectionMoveSelect}
-              value=""
-              onChange={(e) => { if (e.target.value) handleBulkMove(Number(e.target.value)); }}
-            >
-              <option value="">別カラムへ移動...</option>
-              {columns.map((col) => (
-                <option key={col.id} value={col.id}>{col.name}</option>
-              ))}
-            </select>
             <button className={styles.selectionDeleteBtn} onClick={handleBulkDelete}>
               まとめて削除
             </button>
@@ -561,6 +552,7 @@ function App() {
         onColumnColorChange={handleColumnColorChange}
         selectedIds={selectedIds}
         onSelectTask={handleSelectTask}
+        onBulkDrop={handleBulkMove}
       />
 
       {isCreateModalOpen && addingColumnId !== null && (

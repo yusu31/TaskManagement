@@ -411,6 +411,12 @@
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.selectionHint {
+  font-size: 0.74rem;
+  color: var(--text-muted);
 }
 
 .selectionActions {
