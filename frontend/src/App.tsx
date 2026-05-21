@@ -10,6 +10,7 @@ import { TaskCreateModal } from './components/TaskCreateModal';
 import { TaskEditModal } from './components/TaskEditModal';
 import { LabelManageModal } from './components/LabelManageModal';
 import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
+import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { StatsPanel } from './components/StatsPanel';
 import styles from './App.module.css';
 
@@ -47,6 +48,7 @@ function App() {
   const settingsRef = useRef<HTMLDivElement>(null);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -527,7 +529,7 @@ function App() {
           <span className={styles.selectionInfo}>{selectedIds.length}件選択中</span>
           <span className={styles.selectionHint}>選択中のタスクをドラッグして別リストへ移動できます</span>
           <div className={styles.selectionActions}>
-            <button className={styles.selectionDeleteBtn} onClick={handleBulkDelete}>
+            <button className={styles.selectionDeleteBtn} onClick={() => setShowBulkDeleteConfirm(true)}>
               まとめて削除
             </button>
             <button className={styles.selectionClearBtn} onClick={() => setSelectedIds([])}>
@@ -586,6 +588,15 @@ function App() {
         <ArchivedColumnsModal
           onClose={() => setIsArchivedOpen(false)}
           onRestored={() => { refresh(); }}
+        />
+      )}
+
+      {showBulkDeleteConfirm && (
+        <DeleteConfirmModal
+          taskTitle=""
+          message={`選択中の ${selectedIds.length} 件のタスクを削除します。この操作は元に戻せません。`}
+          onConfirm={() => { setShowBulkDeleteConfirm(false); handleBulkDelete(); }}
+          onCancel={() => setShowBulkDeleteConfirm(false)}
         />
       )}
 
