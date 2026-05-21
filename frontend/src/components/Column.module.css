@@ -141,38 +141,32 @@
   transition: width 0.12s ease, min-width 0.12s ease;
 }
 
-/* ソートボタン行 */
-.sortRow {
-  display: flex;
-  gap: 4px;
-  padding: 8px 11px 1px;
-}
-
-/* ソートボタン（未選択状態） */
-.sortBtn {
-  font-size: 0.66rem;
-  font-weight: 700;
-  padding: 3px 8px;
+/* ソートアイコンボタン（ヘッダー内） */
+.sortIconBtn {
+  background: none;
   border: none;
-  border-radius: 99px;
   cursor: pointer;
-  background: #f0ecff;
-  color: #9d8ec8;
-  font-family: inherit;
-  box-shadow: 0 2px 0 #ddd6fe;
-  transition: background 0.12s, color 0.12s, transform 0.1s, box-shadow 0.1s;
+  font-size: 0.75rem;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.4;
+  transition: opacity 0.15s, background 0.15s;
+  flex-shrink: 0;
+  padding: 0;
 }
 
-.sortBtn:active {
-  transform: translateY(2px);
-  box-shadow: none;
+.sortIconBtn:hover {
+  opacity: 0.75;
+  background: var(--col-border);
 }
 
-/* ソートボタン（選択中：紫になる） */
-.sortBtnActive {
-  background: #7c3aed;
-  color: #fff;
-  box-shadow: 0 2px 0 #5b21b6;
+.sortIconBtnActive {
+  opacity: 1;
+  background: var(--col-border);
 }
 
 /* カードリスト */

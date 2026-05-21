@@ -94,7 +94,7 @@
   border: 1.5px solid var(--col-border);
   border-radius: 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 3px 0 var(--col-shadow);
-  min-width: 200px;
+  min-width: 220px;
   overflow: hidden;
   z-index: 200;
   animation: dropdownIn 0.14s ease-out;
@@ -168,6 +168,7 @@
   color: var(--text-primary);
   cursor: pointer;
   transition: background 0.12s;
+  white-space: nowrap;
 }
 
 .settingsItem:hover {

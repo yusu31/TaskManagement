@@ -143,6 +143,20 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         <h2 className={styles.title}>{column.name}</h2>
         <span className={styles.count}>{tasks.length}</span>
         <button
+          className={`${styles.sortIconBtn} ${sortKey === 'pri' ? styles.sortIconBtnActive : ''}`}
+          onClick={() => handleSort('pri')}
+          title="優先度順"
+        >
+          🔢
+        </button>
+        <button
+          className={`${styles.sortIconBtn} ${sortKey === 'due' ? styles.sortIconBtnActive : ''}`}
+          onClick={() => handleSort('due')}
+          title="期限順"
+        >
+          📅
+        </button>
+        <button
           className={styles.addTaskBtn}
           onClick={() => onAddTask(column.id)}
           title={`${column.name}にタスクを追加`}
@@ -155,21 +169,6 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
           title={`${column.name}を削除`}
         >
           ✕
-        </button>
-      </div>
-
-      <div className={styles.sortRow}>
-        <button
-          className={`${styles.sortBtn} ${sortKey === 'pri' ? styles.sortBtnActive : ''}`}
-          onClick={() => handleSort('pri')}
-        >
-          優先度順
-        </button>
-        <button
-          className={`${styles.sortBtn} ${sortKey === 'due' ? styles.sortBtnActive : ''}`}
-          onClick={() => handleSort('due')}
-        >
-          期限順
         </button>
       </div>
 

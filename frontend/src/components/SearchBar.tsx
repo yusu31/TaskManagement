@@ -117,12 +117,14 @@ export function SearchBar({
         🏷️
       </button>
 
-      {/* タスク件数（右端） */}
-      <div className={styles.progressWrap}>
-        <span className={styles.progressText}>
-          {filteredCount} / {totalCount} 件
-        </span>
-      </div>
+      {/* フィルター中のみ件数表示（右端） */}
+      {filteredCount !== totalCount && (
+        <div className={styles.progressWrap}>
+          <span className={styles.progressText}>
+            絞り込み中 {filteredCount}件
+          </span>
+        </div>
+      )}
     </div>
   );
 }
