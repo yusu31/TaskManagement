@@ -87,13 +87,12 @@ function App() {
   }, [settingsOpen]);
 
   // ===== データ読み込み =====
-  const [refreshKey, setRefreshKey]         = useState(0);
-  const [lastFetchedKey, setLastFetchedKey] = useState(-1);
-  const loading = refreshKey !== lastFetchedKey;
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [hasLoaded, setHasLoaded]   = useState(false);
+  const loading = !hasLoaded;
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   useEffect(() => {
-    const key = refreshKey;
     let cancelled = false;
     Promise.all([fetchTasks(), fetchColumns(), fetchArchivedColumns()])
       .then(([tasks, cols, archived]) => {
@@ -108,13 +107,12 @@ function App() {
           setColumns(cols);
           setArchivedCount(archived.length);
           setError(null);
-          setLastFetchedKey(key);
+          setHasLoaded(true);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setError('タスクの取得に失敗しました。バックエンドが起動しているか確認してください。');
-          setLastFetchedKey(key);
         }
       });
     return () => { cancelled = true; };
