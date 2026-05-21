@@ -223,6 +223,7 @@ function App() {
             priority: task.priority,
             columnId: newColumnId,
             dueDate: task.dueDate ?? undefined,
+            labels: task.labels,
           });
         } catch {
           refresh();
@@ -406,6 +407,7 @@ function App() {
         priority: t.priority,
         columnId,
         dueDate: t.dueDate ?? undefined,
+        labels: t.labels,
       })));
     } catch {
       refresh();
