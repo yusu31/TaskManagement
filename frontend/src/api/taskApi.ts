@@ -1,5 +1,10 @@
 import type { Task, SearchParams, CreateTaskInput, UpdateTaskInput } from '../types/task';
 
+export interface ReorderItem {
+  id: number;
+  position: number;
+}
+
 export async function fetchTasks(params: SearchParams = {}): Promise<Task[]> {
   const query = new URLSearchParams();
   if (params.q)        query.set('q', params.q);
@@ -60,4 +65,13 @@ export async function updateTask(id: number, input: UpdateTaskInput): Promise<Ta
   if (!res.ok) throw new Error(`API error: ${res.status}`);
 
   return res.json();
+}
+
+export async function reorderTasks(items: ReorderItem[]): Promise<void> {
+  const res = await fetch('/api/tasks/reorder', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items }),
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
 }

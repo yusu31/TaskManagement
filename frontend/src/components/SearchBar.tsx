@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef } from 'react';
 import type { FilterState } from '../types/task';
 import { getLabelStyle } from '../types/task';
 import { useLabelColor } from '../context/LabelColorContext';
@@ -12,6 +13,12 @@ interface Props {
   onLabelManage: () => void;
 }
 
+const DEADLINE_FILTERS: { key: FilterState['deadline']; label: string }[] = [
+  { key: 'overdue', label: '⚠️ 期限切れ' },
+  { key: 'today',   label: '📅 今日期限' },
+  { key: 'week',    label: '📆 今週期限' },
+];
+
 export function SearchBar({
   filter,
   onFilterChange,
@@ -21,16 +28,29 @@ export function SearchBar({
   onLabelManage,
 }: Props) {
   const colorMap = useLabelColor();
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [filterOpen]);
 
   const handleQueryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFilterChange({ ...filter, q: e.target.value });
   };
 
   const handleReset = () => {
-    onFilterChange({ q: '', labels: [] });
+    onFilterChange({ q: '', labels: [], deadline: null });
+    setFilterOpen(false);
   };
 
-  // ラベルチップのトグル：選択中なら解除、未選択なら追加
   const handleLabelToggle = (label: string) => {
     const next = filter.labels.includes(label)
       ? filter.labels.filter((l) => l !== label)
@@ -38,8 +58,16 @@ export function SearchBar({
     onFilterChange({ ...filter, labels: next });
   };
 
-  // 表示するラベルはアルファベット/50音順
+  const handleDeadlineToggle = (key: FilterState['deadline']) => {
+    onFilterChange({ ...filter, deadline: filter.deadline === key ? null : key });
+  };
+
   const sortedLabels = [...allLabels].sort((a, b) => a.localeCompare(b, 'ja'));
+
+  const hasFilter = filter.q || filter.labels.length > 0 || filter.deadline;
+  const activeFilterCount =
+    (filter.deadline ? 1 : 0) + filter.labels.length;
+  const isFiltered = filteredCount !== totalCount;
 
   return (
     <div className={styles.bar}>
@@ -56,48 +84,86 @@ export function SearchBar({
       </div>
 
       {/* すべてボタン */}
-      <button className={styles.allBtn} onClick={handleReset}>
+      <button
+        className={`${styles.allBtn} ${!hasFilter ? styles.allBtnActive : ''}`}
+        onClick={handleReset}
+      >
         すべて
       </button>
 
-      {/* セパレーター */}
-      {sortedLabels.length > 0 && <div className={styles.sep} />}
+      {/* フィルタードロップダウン */}
+      <div className={styles.filterWrap} ref={filterRef}>
+        <button
+          className={`${styles.filterBtn} ${activeFilterCount > 0 ? styles.filterBtnActive : ''} ${filterOpen ? styles.filterBtnOpen : ''}`}
+          onClick={() => setFilterOpen((v) => !v)}
+        >
+          <span>フィルター</span>
+          {activeFilterCount > 0 && (
+            <span className={styles.filterBadge}>{activeFilterCount}</span>
+          )}
+          <span className={styles.filterChevron}>{filterOpen ? '▲' : '▼'}</span>
+        </button>
 
-      {/* ラベルフィルターチップ */}
-      {sortedLabels.map((label) => {
-        const { color, bg } = getLabelStyle(label, colorMap[label]);
-        const active = filter.labels.includes(label);
-        return (
-          <button
-            key={label}
-            className={`${styles.chip} ${active ? styles.chipActive : ''}`}
-            style={{
-              background: active ? color : bg,
-              color: active ? '#fff' : color,
-              borderColor: active ? color : 'transparent',
-            }}
-            onClick={() => handleLabelToggle(label)}
-          >
-            {label}
-          </button>
-        );
-      })}
+        {filterOpen && (
+          <div className={styles.filterDropdown}>
+            {/* 期限フィルター */}
+            <div className={styles.filterSection}>
+              <span className={styles.filterSectionLabel}>期限</span>
+              <div className={styles.filterChips}>
+                {DEADLINE_FILTERS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    className={`${styles.deadlineBtn} ${filter.deadline === key ? styles.deadlineBtnActive : ''}`}
+                    onClick={() => handleDeadlineToggle(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      {/* ラベル管理ボタン */}
-      <button
-        className={styles.labelManageBtn}
-        onClick={onLabelManage}
-        title="ラベルを管理"
-      >
-        🏷️
-      </button>
-
-      {/* タスク件数（右端） */}
-      <div className={styles.progressWrap}>
-        <span className={styles.progressText}>
-          {filteredCount} / {totalCount} 件
-        </span>
+            {/* ラベルフィルター */}
+            {sortedLabels.length > 0 && (
+              <>
+                <div className={styles.filterDivider} />
+                <div className={styles.filterSection}>
+                  <div className={styles.filterSectionRow}>
+                    <span className={styles.filterSectionLabel}>ラベル</span>
+                    <button className={styles.labelManageBtn} onClick={onLabelManage} title="ラベルを管理">
+                      🏷️
+                    </button>
+                  </div>
+                  <div className={styles.filterChips}>
+                    {sortedLabels.map((label) => {
+                      const { color, bg } = getLabelStyle(label, colorMap[label]);
+                      const active = filter.labels.includes(label);
+                      return (
+                        <button
+                          key={label}
+                          className={`${styles.chip} ${active ? styles.chipActive : ''}`}
+                          style={{
+                            background: active ? color : bg,
+                            color: active ? '#fff' : color,
+                            borderColor: active ? color : 'transparent',
+                          }}
+                          onClick={() => handleLabelToggle(label)}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* フィルター中のみ件数表示 */}
+      {isFiltered && (
+        <span className={styles.filterCount}>絞り込み中 {filteredCount}件</span>
+      )}
     </div>
   );
 }

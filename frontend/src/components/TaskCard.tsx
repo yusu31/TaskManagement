@@ -9,17 +9,22 @@ const PRIORITY_LABELS: Record<string, string> = {
   HIGH: '高', MEDIUM: '中', LOW: '低',
 };
 
-const PRIORITY_STYLE: Record<string, string> = {
+const PRIORITY_BADGE_STYLE: Record<string, string> = {
   HIGH: styles.badgeHigh, MEDIUM: styles.badgeMedium, LOW: styles.badgeLow,
+};
+
+const PRIORITY_BAR_STYLE: Record<string, string> = {
+  HIGH: styles.priorityBarHigh, MEDIUM: styles.priorityBarMedium, LOW: styles.priorityBarLow,
 };
 
 interface Props {
   task: Task;
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
+  onDuplicate?: (task: Task) => void;
 }
 
-export function TaskCard({ task, onEdit, onDelete }: Props) {
+export function TaskCard({ task, onEdit, onDelete, onDuplicate }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const colorMap = useLabelColor();
@@ -44,6 +49,11 @@ export function TaskCard({ task, onEdit, onDelete }: Props) {
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
+      {/* 優先度カラーバー (D-04) */}
+      {task.priority && (
+        <div className={`${styles.priorityBar} ${PRIORITY_BAR_STYLE[task.priority] ?? ''}`} />
+      )}
+
       {/* カード上端からはみ出す付箋タブ */}
       {task.labels && task.labels.length > 0 && (
         <div className={styles.labelTabs}>
@@ -70,10 +80,17 @@ export function TaskCard({ task, onEdit, onDelete }: Props) {
       {/* タイトル */}
       <p className={styles.title}>{task.title}</p>
 
+      {/* ホバー時説明文プレビュー (D-07) */}
+      {task.description && (
+        <span className={styles.descTooltip}>
+          {task.description.slice(0, 80)}{task.description.length > 80 ? '…' : ''}
+        </span>
+      )}
+
       {/* 優先度・期限・操作ボタンを1行に並べる */}
       <div className={styles.meta}>
         {task.priority && (
-          <span className={`${styles.badge} ${PRIORITY_STYLE[task.priority] ?? ''}`}>
+          <span className={`${styles.badge} ${PRIORITY_BADGE_STYLE[task.priority] ?? ''}`}>
             {PRIORITY_LABELS[task.priority] ?? task.priority}
           </span>
         )}
@@ -83,6 +100,15 @@ export function TaskCard({ task, onEdit, onDelete }: Props) {
           </span>
         )}
         <span className={styles.spacer} />
+        {onDuplicate && (
+          <button
+            className={styles.duplicateButton}
+            onClick={(e) => { e.stopPropagation(); onDuplicate(task); }}
+            title="複製"
+          >
+            📋
+          </button>
+        )}
         <button
           className={styles.editButton}
           onClick={(e) => { e.stopPropagation(); onEdit(task); }}

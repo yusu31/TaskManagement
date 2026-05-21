@@ -4,6 +4,7 @@ export interface Column {
   id: number;
   name: string;
   position: number;
+  accentColor: string | null;
   createdAt: string;
   archivedAt: string | null;
 }
@@ -64,6 +65,7 @@ export interface SearchParams {
 export interface FilterState {
   q: string;
   labels: string[];
+  deadline: 'today' | 'week' | 'overdue' | null;
 }
 
 // 登録時にフロントから送るデータの型

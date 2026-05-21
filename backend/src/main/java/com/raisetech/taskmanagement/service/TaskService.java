@@ -4,6 +4,7 @@ import com.raisetech.taskmanagement.entity.Priority;
 import com.raisetech.taskmanagement.entity.Task;
 import com.raisetech.taskmanagement.repository.TaskRepository;
 import com.raisetech.taskmanagement.request.CreateTaskRequest;
+import com.raisetech.taskmanagement.request.ReorderTasksRequest;
 import com.raisetech.taskmanagement.request.UpdateTaskRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +48,16 @@ public class TaskService {
         task.setDueDate(request.getDueDate());
         task.setLabels(request.getLabels() != null ? request.getLabels() : new ArrayList<>());
         return taskRepository.save(task);
+    }
+
+    @Transactional
+    public void reorderTasks(List<ReorderTasksRequest.Item> items) {
+        for (ReorderTasksRequest.Item item : items) {
+            taskRepository.findById(item.getId()).ifPresent(task -> {
+                task.setPosition(item.getPosition());
+                taskRepository.save(task);
+            });
+        }
     }
 
     @Transactional

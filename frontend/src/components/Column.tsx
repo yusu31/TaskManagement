@@ -10,9 +10,11 @@ const PRIORITY_ORDER: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 
 interface Props {
   column: Column;
+  colIndex: number;
   tasks: Task[];
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
+  onDuplicate: (task: Task) => void;
   onAddTask: (columnId: number) => void;
   onDrop: (taskId: number, newColumnId: number, toIndex: number) => void;
   onDeleteColumn: (columnId: number) => void;
@@ -20,14 +22,16 @@ interface Props {
   onColDragEnd: () => void;
   isDraggingThis: boolean;
   isAnyColDragging: boolean;
+  onColorChange: (columnId: number, color: string) => void;
 }
 
-export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging }: Props) {
+export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const lastDropIndexRef = useRef<number | null>(null);
   const [showDeleteColumnModal, setShowDeleteColumnModal] = useState(false);
   const columnRef = useRef<HTMLDivElement>(null);
+  const colorInputRef = useRef<HTMLInputElement>(null);
 
   const handleSort = (key: 'pri' | 'due') => {
     setSortKey((prev) => (prev === key ? null : key));
@@ -94,7 +98,21 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onD
       onDragLeave={handleColumnDragLeave}
       onDrop={handleColumnDrop}
     >
-      <div className={styles.colorBar} />
+      {/* アクセントカラーバー（クリックでカラーピッカー）(D-03) */}
+      <div
+        className={styles.colorBar}
+        style={{ background: column.accentColor ?? `var(--col-accent-${colIndex % 6})` }}
+        title="クリックして色を変更"
+        onClick={() => colorInputRef.current?.click()}
+      >
+        <input
+          ref={colorInputRef}
+          type="color"
+          className={styles.colorInput}
+          value={column.accentColor ?? '#e49aab'}
+          onChange={(e) => onColorChange(column.id, e.target.value)}
+        />
+      </div>
 
       <div className={styles.header}>
         <div
@@ -125,6 +143,20 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onD
         <h2 className={styles.title}>{column.name}</h2>
         <span className={styles.count}>{tasks.length}</span>
         <button
+          className={`${styles.sortIconBtn} ${sortKey === 'pri' ? styles.sortIconBtnActive : ''}`}
+          onClick={() => handleSort('pri')}
+          title="優先度順"
+        >
+          🔢
+        </button>
+        <button
+          className={`${styles.sortIconBtn} ${sortKey === 'due' ? styles.sortIconBtnActive : ''}`}
+          onClick={() => handleSort('due')}
+          title="期限順"
+        >
+          📅
+        </button>
+        <button
           className={styles.addTaskBtn}
           onClick={() => onAddTask(column.id)}
           title={`${column.name}にタスクを追加`}
@@ -140,21 +172,6 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onD
         </button>
       </div>
 
-      <div className={styles.sortRow}>
-        <button
-          className={`${styles.sortBtn} ${sortKey === 'pri' ? styles.sortBtnActive : ''}`}
-          onClick={() => handleSort('pri')}
-        >
-          優先度順
-        </button>
-        <button
-          className={`${styles.sortBtn} ${sortKey === 'due' ? styles.sortBtnActive : ''}`}
-          onClick={() => handleSort('due')}
-        >
-          期限順
-        </button>
-      </div>
-
       <div className={styles.cards}>
         {sortedTasks.length === 0 ? (
           <p className={styles.empty}>タスクがありません</p>
@@ -166,7 +183,7 @@ export function Column({ column, tasks, onEdit, onDelete, onAddTask, onDrop, onD
             />
             {sortedTasks.map((task, i) => (
               <>
-                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} />
+                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} />
                 <div
                   key={`zone-${task.id}`}
                   className={`${styles.dropZone} ${dropIndex === i + 1 ? styles.dropZoneActive : ''}`}

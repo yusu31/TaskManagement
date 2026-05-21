@@ -10,13 +10,15 @@ interface Props {
   error: string | null;
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
+  onDuplicate: (task: Task) => void;
   onAddTask: (columnId: number) => void;
   onDrop: (taskId: number, newColumnId: number, toIndex: number) => void;
   onDeleteColumn: (columnId: number) => void;
   onColumnReorder: (columnId: number, toIndex: number) => void;
+  onColumnColorChange: (columnId: number, color: string) => void;
 }
 
-export function Board({ columns, tasks, loading, error, onEdit, onDelete, onAddTask, onDrop, onDeleteColumn, onColumnReorder }: Props) {
+export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColumnReorder, onColumnColorChange }: Props) {
   const [draggingColId, setDraggingColId]       = useState<number | null>(null);
   const [colDropIndex, setColDropIndex]         = useState<number | null>(null);
   const [draggingColHeight, setDraggingColHeight] = useState<number>(200);
@@ -77,9 +79,11 @@ export function Board({ columns, tasks, loading, error, onEdit, onDelete, onAddT
         <React.Fragment key={col.id}>
           <ColumnComponent
             column={col}
+            colIndex={i}
             tasks={tasksByColumn[col.id] ?? []}
             onEdit={onEdit}
             onDelete={onDelete}
+            onDuplicate={onDuplicate}
             onAddTask={onAddTask}
             onDrop={onDrop}
             onDeleteColumn={onDeleteColumn}
@@ -87,6 +91,7 @@ export function Board({ columns, tasks, loading, error, onEdit, onDelete, onAddT
             onColDragEnd={handleColDragEnd}
             isDraggingThis={draggingColId === col.id}
             isAnyColDragging={draggingColId !== null}
+            onColorChange={onColumnColorChange}
           />
           <div
             className={`${styles.colDropZone} ${colDropIndex === i + 1 ? styles.colDropZoneActive : ''}`}
