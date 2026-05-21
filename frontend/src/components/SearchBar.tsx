@@ -20,6 +20,12 @@ const DEADLINE_FILTERS: { key: FilterState['deadline']; label: string }[] = [
   { key: 'week',    label: '📆 今週期限' },
 ];
 
+const DEADLINE_LABEL: Record<string, string> = {
+  overdue: '⚠️ 期限切れ',
+  today:   '📅 今日期限',
+  week:    '📆 今週期限',
+};
+
 export function SearchBar({
   filter,
   onFilterChange,
@@ -162,9 +168,41 @@ export function SearchBar({
         )}
       </div>
 
-      {/* フィルター中のみ件数表示 */}
+      {/* アクティブフィルターチップ */}
+      {filter.q && (
+        <button
+          className={styles.activeChip}
+          onClick={() => onFilterChange({ ...filter, q: '' })}
+        >
+          🔍 {filter.q.length > 10 ? filter.q.slice(0, 10) + '…' : filter.q}
+          <span className={styles.activeChipX}>✕</span>
+        </button>
+      )}
+      {filter.deadline && (
+        <button
+          className={styles.activeChip}
+          onClick={() => onFilterChange({ ...filter, deadline: null })}
+        >
+          {DEADLINE_LABEL[filter.deadline]}
+          <span className={styles.activeChipX}>✕</span>
+        </button>
+      )}
+      {filter.labels.map((label) => {
+        const { color, bg } = getLabelStyle(label, colorMap[label]);
+        return (
+          <button
+            key={label}
+            className={styles.activeChip}
+            style={{ background: bg, color, borderColor: color }}
+            onClick={() => onFilterChange({ ...filter, labels: filter.labels.filter((l) => l !== label) })}
+          >
+            {label}
+            <span className={styles.activeChipX}>✕</span>
+          </button>
+        );
+      })}
       {isFiltered && (
-        <span className={styles.filterCount}>絞り込み中 {filteredCount}件</span>
+        <span className={styles.filterCount}>{filteredCount}件</span>
       )}
 
       {/* 右端アクションボタン群 */}
