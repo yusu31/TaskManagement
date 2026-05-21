@@ -51,7 +51,7 @@ export function LabelManageModal({
               title: t.title,
               description: t.description ?? undefined,
               priority: t.priority,
-              status: t.status,
+              columnId: t.columnId,
               dueDate: t.dueDate ?? undefined,
               labels: t.labels.filter((l) => l !== label),
             })

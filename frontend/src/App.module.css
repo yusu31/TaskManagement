@@ -289,6 +289,191 @@
   background: rgba(255, 255, 255, 0.25);
 }
 
+/* ===== バーアクションボタン（SearchBarバー右端） ===== */
+.barActionBtn {
+  background: var(--col-bg, #ffffff);
+  border: 1.5px solid var(--col-border, #e8e2ff);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 var(--col-shadow, #d8d0f5);
+  transition: background 0.15s, border-color 0.15s, transform 0.1s, box-shadow 0.1s;
+  flex-shrink: 0;
+}
+
+.barActionBtn:hover {
+  background: var(--app-bg);
+  border-color: var(--text-muted);
+}
+
+.barActionBtn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.barActionBtnActive {
+  background: var(--col-border);
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+.barSettingsWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* ===== バーのリスト追加フォーム ===== */
+.barAddColumnForm {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.barAddColumnInput {
+  padding: 5px 8px;
+  border: 1.5px solid var(--col-border, #e8e2ff);
+  border-radius: 8px;
+  background: var(--col-bg, #ffffff);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-family: inherit;
+  outline: none;
+  width: 130px;
+  transition: border-color 0.15s;
+}
+
+.barAddColumnInput::placeholder {
+  color: var(--text-faint);
+}
+
+.barAddColumnInput:focus {
+  border-color: var(--text-muted);
+}
+
+.barAddColumnConfirm {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--text-muted);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 var(--text-primary);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.barAddColumnConfirm:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.barAddColumnCancel {
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--col-border);
+  border-radius: 7px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.barAddColumnCancel:hover {
+  background: var(--app-bg);
+}
+
+/* ===== 一括選択バー ===== */
+.selectionBar {
+  background: var(--col-border);
+  border-bottom: 1.5px solid var(--col-shadow);
+  padding: 7px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.selectionInfo {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.selectionHint {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.selectionActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.selectionMoveSelect {
+  padding: 4px 8px;
+  border: 1.5px solid var(--col-shadow);
+  border-radius: 8px;
+  background: var(--col-bg);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.selectionDeleteBtn {
+  padding: 4px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #b91c1c;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.selectionDeleteBtn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.selectionClearBtn {
+  padding: 4px 10px;
+  border: 1.5px solid var(--col-shadow);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.selectionClearBtn:hover {
+  background: var(--col-bg);
+}
+
 /* ===== レスポンシブ（スマホ） ===== */
 @media (max-width: 640px) {
   .header {

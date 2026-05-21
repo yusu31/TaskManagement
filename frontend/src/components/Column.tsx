@@ -23,9 +23,12 @@ interface Props {
   isDraggingThis: boolean;
   isAnyColDragging: boolean;
   onColorChange: (columnId: number, color: string) => void;
+  selectedIds: number[];
+  onSelectTask: (id: number) => void;
+  onBulkDrop: (newColumnId: number) => void;
 }
 
-export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange }: Props) {
+export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask, onBulkDrop }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const lastDropIndexRef = useRef<number | null>(null);
@@ -71,10 +74,16 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
   const handleColumnDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const taskId = Number(e.dataTransfer.getData('taskId'));
+    const isBulk = e.dataTransfer.getData('bulkDrag') === 'true';
     const di = lastDropIndexRef.current ?? sortedTasks.length;
     setDropIndex(null);
     lastDropIndexRef.current = null;
-    if (taskId) onDrop(taskId, column.id, di);
+    if (!taskId) return;
+    if (isBulk) {
+      onBulkDrop(column.id);
+    } else {
+      onDrop(taskId, column.id, di);
+    }
   };
 
   const handleZoneDragOver = (e: React.DragEvent, index: number) => {
@@ -86,7 +95,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
   };
 
   const deleteMessage = tasks.length > 0
-    ? `「${column.name}」を削除します。このカラムのタスク ${tasks.length} 件も一緒に削除されます。よろしいですか？`
+    ? `「${column.name}」を削除します。このリストのタスク ${tasks.length} 件も一緒に削除されます。よろしいですか？`
     : undefined;
 
   return (
@@ -143,20 +152,6 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         <h2 className={styles.title}>{column.name}</h2>
         <span className={styles.count}>{tasks.length}</span>
         <button
-          className={`${styles.sortIconBtn} ${sortKey === 'pri' ? styles.sortIconBtnActive : ''}`}
-          onClick={() => handleSort('pri')}
-          title="優先度順"
-        >
-          🔢
-        </button>
-        <button
-          className={`${styles.sortIconBtn} ${sortKey === 'due' ? styles.sortIconBtnActive : ''}`}
-          onClick={() => handleSort('due')}
-          title="期限順"
-        >
-          📅
-        </button>
-        <button
           className={styles.addTaskBtn}
           onClick={() => onAddTask(column.id)}
           title={`${column.name}にタスクを追加`}
@@ -172,6 +167,21 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         </button>
       </div>
 
+      <div className={styles.sortRow}>
+        <button
+          className={`${styles.sortBtn} ${sortKey === 'pri' ? styles.sortBtnActive : ''}`}
+          onClick={() => handleSort('pri')}
+        >
+          優先度順
+        </button>
+        <button
+          className={`${styles.sortBtn} ${sortKey === 'due' ? styles.sortBtnActive : ''}`}
+          onClick={() => handleSort('due')}
+        >
+          期限順
+        </button>
+      </div>
+
       <div className={styles.cards}>
         {sortedTasks.length === 0 ? (
           <p className={styles.empty}>タスクがありません</p>
@@ -183,7 +193,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
             />
             {sortedTasks.map((task, i) => (
               <>
-                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} />
+                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} isSelected={selectedIds.includes(task.id)} isSelectionMode={selectedIds.length > 0} onSelect={onSelectTask} />
                 <div
                   key={`zone-${task.id}`}
                   className={`${styles.dropZone} ${dropIndex === i + 1 ? styles.dropZoneActive : ''}`}

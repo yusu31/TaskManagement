@@ -8,7 +8,6 @@ export interface ReorderItem {
 export async function fetchTasks(params: SearchParams = {}): Promise<Task[]> {
   const query = new URLSearchParams();
   if (params.q)        query.set('q', params.q);
-  if (params.status)   query.set('status', params.status);
   if (params.priority) query.set('priority', params.priority);
 
   const hasParams = [...query.keys()].length > 0;

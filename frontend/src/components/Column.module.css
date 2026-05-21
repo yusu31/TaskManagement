@@ -141,32 +141,36 @@
   transition: width 0.12s ease, min-width 0.12s ease;
 }
 
-/* ソートアイコンボタン（ヘッダー内） */
-.sortIconBtn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.75rem;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+/* ソート行 */
+.sortRow {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.4;
-  transition: opacity 0.15s, background 0.15s;
-  flex-shrink: 0;
-  padding: 0;
+  gap: 4px;
+  padding: 8px 11px 1px;
 }
 
-.sortIconBtn:hover {
-  opacity: 0.75;
-  background: var(--col-border);
+.sortBtn {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 99px;
+  cursor: pointer;
+  background: var(--app-bg);
+  color: var(--text-muted);
+  font-family: inherit;
+  box-shadow: 0 2px 0 var(--col-shadow);
+  transition: background 0.12s, color 0.12s, transform 0.1s, box-shadow 0.1s;
 }
 
-.sortIconBtnActive {
-  opacity: 1;
-  background: var(--col-border);
+.sortBtn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.sortBtnActive {
+  background: var(--text-muted);
+  color: #fff;
+  box-shadow: 0 2px 0 var(--text-primary);
 }
 
 /* カードリスト */

@@ -39,12 +39,12 @@ export function ArchivedColumnsModal({ onClose, onRestored }: Props) {
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <button className={styles.closeButton} onClick={onClose}>✕</button>
-        <h2 className={styles.title}>📦 アーカイブ済みカラム</h2>
+        <h2 className={styles.title}>📦 アーカイブ済みリスト</h2>
 
         {loading ? (
           <p className={styles.empty}>読み込み中...</p>
         ) : columns.length === 0 ? (
-          <p className={styles.empty}>アーカイブされたカラムはありません</p>
+          <p className={styles.empty}>アーカイブされたリストはありません</p>
         ) : (
           <ul className={styles.list}>
             {columns.map((col) => (

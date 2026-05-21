@@ -10,6 +10,7 @@ import { TaskCreateModal } from './components/TaskCreateModal';
 import { TaskEditModal } from './components/TaskEditModal';
 import { LabelManageModal } from './components/LabelManageModal';
 import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
+import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { StatsPanel } from './components/StatsPanel';
 import styles from './App.module.css';
 
@@ -45,6 +46,9 @@ function App() {
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
+
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -83,13 +87,12 @@ function App() {
   }, [settingsOpen]);
 
   // ===== データ読み込み =====
-  const [refreshKey, setRefreshKey]         = useState(0);
-  const [lastFetchedKey, setLastFetchedKey] = useState(-1);
-  const loading = refreshKey !== lastFetchedKey;
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [hasLoaded, setHasLoaded]   = useState(false);
+  const loading = !hasLoaded;
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   useEffect(() => {
-    const key = refreshKey;
     let cancelled = false;
     Promise.all([fetchTasks(), fetchColumns(), fetchArchivedColumns()])
       .then(([tasks, cols, archived]) => {
@@ -104,13 +107,12 @@ function App() {
           setColumns(cols);
           setArchivedCount(archived.length);
           setError(null);
-          setLastFetchedKey(key);
+          setHasLoaded(true);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setError('タスクの取得に失敗しました。バックエンドが起動しているか確認してください。');
-          setLastFetchedKey(key);
         }
       });
     return () => { cancelled = true; };
@@ -221,6 +223,7 @@ function App() {
             priority: task.priority,
             columnId: newColumnId,
             dueDate: task.dueDate ?? undefined,
+            labels: task.labels,
           });
         } catch {
           refresh();
@@ -315,7 +318,7 @@ function App() {
       await createColumn(newColumnName.trim());
       refresh();
     } catch {
-      alert('カラムの追加に失敗しました。');
+      alert('リストの追加に失敗しました。');
     }
     handleCancelAddColumn();
   };
@@ -357,7 +360,7 @@ function App() {
       await reorderColumns(reordered.map((c, i) => ({ id: c.id, position: i + 1 })));
     } catch {
       refresh();
-      alert('カラムの並び替えに失敗しました。');
+      alert('リストの並び替えに失敗しました。');
     }
   }, [columns, refresh]);
 
@@ -372,6 +375,45 @@ function App() {
       alert('アーカイブに失敗しました。');
     }
   }, [refresh]);
+
+  // ===== 複数選択 =====
+  const handleSelectTask = useCallback((id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }, []);
+
+  const handleBulkDelete = useCallback(async () => {
+    const ids = [...selectedIds];
+    setSelectedIds([]);
+    setAllTasks((prev) => prev.filter((t) => !ids.includes(t.id)));
+    try {
+      await Promise.all(ids.map((id) => deleteTask(id)));
+    } catch {
+      refresh();
+      alert('一括削除に失敗しました。');
+    }
+  }, [selectedIds, refresh]);
+
+  const handleBulkMove = useCallback(async (columnId: number) => {
+    const ids = [...selectedIds];
+    setSelectedIds([]);
+    setAllTasks((prev) => prev.map((t) => ids.includes(t.id) ? { ...t, columnId } : t));
+    try {
+      const tasksToMove = allTasks.filter((t) => ids.includes(t.id));
+      await Promise.all(tasksToMove.map((t) => updateTask(t.id, {
+        title: t.title,
+        description: t.description ?? undefined,
+        priority: t.priority,
+        columnId,
+        dueDate: t.dueDate ?? undefined,
+        labels: t.labels,
+      })));
+    } catch {
+      refresh();
+      alert('一括移動に失敗しました。');
+    }
+  }, [selectedIds, allTasks, refresh]);
 
   // ===== カラムカラー変更 (D-03) =====
   const handleColumnColorChange = useCallback(async (columnId: number, color: string) => {
@@ -388,85 +430,6 @@ function App() {
     <div className={styles.app}>
       <header className={styles.header}>
         <h1 className={styles.logo}>TaskBoard</h1>
-
-        <div className={styles.headerSpacer} />
-
-        {/* 🌙 ダークモードトグル */}
-        <button
-          className={`${styles.headerIconBtn} ${darkMode ? styles.headerIconBtnActive : ''}`}
-          onClick={() => setDarkMode((v) => !v)}
-          title={darkMode ? 'ライトモードに戻す' : 'ダークモード'}
-        >
-          🌙
-        </button>
-
-        {/* ⚙️ 設定ドロップダウン */}
-        <div className={styles.settingsWrap} ref={settingsRef}>
-          <button
-            className={`${styles.settingsBtn} ${settingsOpen ? styles.settingsBtnActive : ''}`}
-            onClick={() => setSettingsOpen((v) => !v)}
-            title="設定"
-          >
-            ⚙️
-          </button>
-          {settingsOpen && (
-            <div className={styles.settingsDropdown}>
-              {/* テーマピッカー */}
-              <div className={styles.themeSection}>
-                <span className={styles.themeSectionLabel}>テーマ</span>
-                <div className={styles.themeGrid}>
-                  {THEMES.map((t) => (
-                    <button
-                      key={t.key}
-                      className={`${styles.themeDot} ${lightTheme === t.key && !darkMode ? styles.themeDotActive : ''}`}
-                      style={{ background: t.color }}
-                      title={t.label}
-                      onClick={() => { setLightTheme(t.key); if (darkMode) setDarkMode(false); }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.settingsDivider} />
-
-              <button className={styles.settingsItem} onClick={handleExportJson}>
-                <span className={styles.settingsItemIcon}>💾</span>
-                バックアップ
-              </button>
-              <button
-                className={styles.settingsItem}
-                onClick={() => { setIsArchivedOpen(true); setSettingsOpen(false); }}
-              >
-                <span className={styles.settingsItemIcon}>📦</span>
-                リストのアーカイブ
-                {archivedCount > 0 && (
-                  <span className={styles.settingsBadge}>{archivedCount}</span>
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* カラム追加 */}
-        {isAddingColumn ? (
-          <div className={styles.addColumnForm}>
-            <input
-              ref={columnInputRef}
-              type="text"
-              className={styles.addColumnInput}
-              value={newColumnName}
-              onChange={(e) => setNewColumnName(e.target.value)}
-              onKeyDown={handleColumnInputKeyDown}
-              placeholder="リスト名を入力..."
-            />
-            <button className={styles.addColumnConfirm} onClick={handleConfirmAddColumn}>追加</button>
-            <button className={styles.addColumnCancel} onClick={handleCancelAddColumn}>キャンセル</button>
-          </div>
-        ) : (
-          <button className={styles.addColumnBtn} onClick={handleOpenAddColumn} title="リストを追加">
-            📑
-          </button>
-        )}
       </header>
 
       <SearchBar
@@ -476,9 +439,105 @@ function App() {
         filteredCount={filteredTasks.length}
         allLabels={allLabels}
         onLabelManage={() => setIsLabelManageOpen(true)}
+        rightContent={
+          <>
+            {/* 📑 リスト追加 */}
+            {isAddingColumn ? (
+              <div className={styles.barAddColumnForm}>
+                <input
+                  ref={columnInputRef}
+                  type="text"
+                  className={styles.barAddColumnInput}
+                  value={newColumnName}
+                  onChange={(e) => setNewColumnName(e.target.value)}
+                  onKeyDown={handleColumnInputKeyDown}
+                  placeholder="リスト名を入力..."
+                />
+                <button className={styles.barAddColumnConfirm} onClick={handleConfirmAddColumn}>追加</button>
+                <button className={styles.barAddColumnCancel} onClick={handleCancelAddColumn}>✕</button>
+              </div>
+            ) : (
+              <button className={styles.barActionBtn} onClick={handleOpenAddColumn} title="リストを追加">
+                📑
+              </button>
+            )}
+
+            {/* 🌙 ダークモードトグル */}
+            <button
+              className={`${styles.barActionBtn} ${darkMode ? styles.barActionBtnActive : ''}`}
+              onClick={() => setDarkMode((v) => !v)}
+              title={darkMode ? 'ライトモードに戻す' : 'ダークモード'}
+            >
+              🌙
+            </button>
+
+            {/* ⚙️ 設定ドロップダウン */}
+            <div className={styles.barSettingsWrap} ref={settingsRef}>
+              <button
+                className={`${styles.barActionBtn} ${settingsOpen ? styles.barActionBtnActive : ''}`}
+                onClick={() => setSettingsOpen((v) => !v)}
+                title="設定"
+              >
+                ⚙️
+              </button>
+              {settingsOpen && (
+                <div className={styles.settingsDropdown}>
+                  {/* テーマピッカー */}
+                  <div className={styles.themeSection}>
+                    <span className={styles.themeSectionLabel}>テーマ</span>
+                    <div className={styles.themeGrid}>
+                      {THEMES.map((t) => (
+                        <button
+                          key={t.key}
+                          className={`${styles.themeDot} ${lightTheme === t.key && !darkMode ? styles.themeDotActive : ''}`}
+                          style={{ background: t.color }}
+                          title={t.label}
+                          onClick={() => { setLightTheme(t.key); if (darkMode) setDarkMode(false); }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={styles.settingsDivider} />
+
+                  <button className={styles.settingsItem} onClick={handleExportJson}>
+                    <span className={styles.settingsItemIcon}>💾</span>
+                    バックアップ
+                  </button>
+                  <button
+                    className={styles.settingsItem}
+                    onClick={() => { setIsArchivedOpen(true); setSettingsOpen(false); }}
+                  >
+                    <span className={styles.settingsItemIcon}>📦</span>
+                    リストのアーカイブ
+                    {archivedCount > 0 && (
+                      <span className={styles.settingsBadge}>{archivedCount}</span>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        }
       />
 
       <StatsPanel tasks={allTasks} columns={columns} />
+
+      {/* 一括操作バー（1件以上選択時に表示） */}
+      {selectedIds.length > 0 && (
+        <div className={styles.selectionBar}>
+          <span className={styles.selectionInfo}>{selectedIds.length}件選択中</span>
+          <span className={styles.selectionHint}>選択中のタスクをドラッグして別リストへ移動できます</span>
+          <div className={styles.selectionActions}>
+            <button className={styles.selectionDeleteBtn} onClick={() => setShowBulkDeleteConfirm(true)}>
+              まとめて削除
+            </button>
+            <button className={styles.selectionClearBtn} onClick={() => setSelectedIds([])}>
+              選択解除
+            </button>
+          </div>
+        </div>
+      )}
 
       <Board
         columns={columns}
@@ -493,6 +552,9 @@ function App() {
         onDeleteColumn={handleDeleteColumn}
         onColumnReorder={handleColumnReorder}
         onColumnColorChange={handleColumnColorChange}
+        selectedIds={selectedIds}
+        onSelectTask={handleSelectTask}
+        onBulkDrop={handleBulkMove}
       />
 
       {isCreateModalOpen && addingColumnId !== null && (
@@ -526,6 +588,15 @@ function App() {
         <ArchivedColumnsModal
           onClose={() => setIsArchivedOpen(false)}
           onRestored={() => { refresh(); }}
+        />
+      )}
+
+      {showBulkDeleteConfirm && (
+        <DeleteConfirmModal
+          taskTitle=""
+          message={`選択中の ${selectedIds.length} 件のタスクを削除します。この操作は元に戻せません。`}
+          onConfirm={() => { setShowBulkDeleteConfirm(false); handleBulkDelete(); }}
+          onCancel={() => setShowBulkDeleteConfirm(false)}
         />
       )}
 

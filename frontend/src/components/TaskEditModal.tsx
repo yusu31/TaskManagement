@@ -120,9 +120,9 @@ export function TaskEditModal({ task, columns, onClose, onUpdated, allLabels = [
             </div>
           </div>
 
-          {/* カラム（移動先） */}
+          {/* リスト（移動先） */}
           <label className={styles.fieldLabel}>
-            カラム
+            リスト
             <select
               className={styles.input}
               value={columnId}

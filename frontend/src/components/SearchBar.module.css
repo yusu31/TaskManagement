@@ -191,6 +191,48 @@
   margin: 10px 0;
 }
 
+/* アクティブフィルターチップ */
+.activeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 6px 3px 10px;
+  border-radius: 99px;
+  background: var(--col-border, #e8e2ff);
+  color: var(--text-primary);
+  border: 1.5px solid var(--text-muted, #7c6fa5);
+  white-space: nowrap;
+  cursor: pointer;
+  font-family: inherit;
+  transition: filter 0.12s;
+}
+
+.activeChip:hover {
+  filter: brightness(0.95);
+}
+
+.activeChipX {
+  font-size: 0.55rem;
+  font-weight: 800;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.45;
+  background: rgba(0, 0, 0, 0.07);
+  transition: opacity 0.12s, background 0.12s;
+  flex-shrink: 0;
+}
+
+.activeChip:hover .activeChipX {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.14);
+}
+
 /* 絞り込み中の件数テキスト */
 .filterCount {
   font-size: 0.72rem;
@@ -275,6 +317,15 @@
 .labelManageBtn:active {
   transform: translateY(2px);
   box-shadow: none;
+}
+
+/* 右端アクション群 */
+.rightActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 @media (max-width: 640px) {
