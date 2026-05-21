@@ -22,9 +22,12 @@ interface Props {
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
   onDuplicate?: (task: Task) => void;
+  isSelected?: boolean;
+  isSelectionMode?: boolean;
+  onSelect?: (id: number) => void;
 }
 
-export function TaskCard({ task, onEdit, onDelete, onDuplicate }: Props) {
+export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, onSelect }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const colorMap = useLabelColor();
@@ -44,11 +47,19 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate }: Props) {
   return (
     <>
     <div
-      className={`${styles.card} ${isDragging ? styles.cardDragging : ''}`}
+      className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${isSelected ? styles.cardSelected : ''}`}
       draggable
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
+      {/* 選択チェックボックス（ホバー時・選択モード時に表示） */}
+      <div
+        className={`${styles.selectBox} ${isSelected ? styles.selectBoxActive : ''} ${isSelectionMode && !isSelected ? styles.selectBoxVisible : ''}`}
+        onClick={(e) => { e.stopPropagation(); onSelect?.(task.id); }}
+        title={isSelected ? '選択解除' : 'タスクを選択'}
+      >
+        {isSelected ? '✓' : ''}
+      </div>
       {/* 優先度カラーバー (D-04) */}
       {task.priority && (
         <div className={`${styles.priorityBar} ${PRIORITY_BAR_STYLE[task.priority] ?? ''}`} />

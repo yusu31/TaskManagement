@@ -11,6 +11,7 @@ interface Props {
   filteredCount: number;
   allLabels: string[];
   onLabelManage: () => void;
+  rightContent?: React.ReactNode;
 }
 
 const DEADLINE_FILTERS: { key: FilterState['deadline']; label: string }[] = [
@@ -26,6 +27,7 @@ export function SearchBar({
   filteredCount,
   allLabels,
   onLabelManage,
+  rightContent,
 }: Props) {
   const colorMap = useLabelColor();
   const [filterOpen, setFilterOpen] = useState(false);
@@ -163,6 +165,11 @@ export function SearchBar({
       {/* フィルター中のみ件数表示 */}
       {isFiltered && (
         <span className={styles.filterCount}>絞り込み中 {filteredCount}件</span>
+      )}
+
+      {/* 右端アクションボタン群 */}
+      {rightContent && (
+        <div className={styles.rightActions}>{rightContent}</div>
       )}
     </div>
   );

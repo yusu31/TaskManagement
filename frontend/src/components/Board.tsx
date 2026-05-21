@@ -16,9 +16,11 @@ interface Props {
   onDeleteColumn: (columnId: number) => void;
   onColumnReorder: (columnId: number, toIndex: number) => void;
   onColumnColorChange: (columnId: number, color: string) => void;
+  selectedIds: number[];
+  onSelectTask: (id: number) => void;
 }
 
-export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColumnReorder, onColumnColorChange }: Props) {
+export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColumnReorder, onColumnColorChange, selectedIds, onSelectTask }: Props) {
   const [draggingColId, setDraggingColId]       = useState<number | null>(null);
   const [colDropIndex, setColDropIndex]         = useState<number | null>(null);
   const [draggingColHeight, setDraggingColHeight] = useState<number>(200);
@@ -92,6 +94,8 @@ export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDupl
             isDraggingThis={draggingColId === col.id}
             isAnyColDragging={draggingColId !== null}
             onColorChange={onColumnColorChange}
+            selectedIds={selectedIds}
+            onSelectTask={onSelectTask}
           />
           <div
             className={`${styles.colDropZone} ${colDropIndex === i + 1 ? styles.colDropZoneActive : ''}`}

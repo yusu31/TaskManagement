@@ -277,6 +277,15 @@
   box-shadow: none;
 }
 
+/* 右端アクション群 */
+.rightActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 @media (max-width: 640px) {
   .bar {
     padding: 6px 12px;
