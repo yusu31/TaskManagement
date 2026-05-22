@@ -1,0 +1,189 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 16px;
+  min-height: 100%;
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: row;
+  gap: 40px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 40px;
+  max-width: 800px;
+  width: 100%;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+@media (max-width: 600px) {
+  .card {
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+    gap: 24px;
+  }
+}
+
+.visualArea {
+  flex: 0 0 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.infoArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.levelBadge {
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  width: fit-content;
+  letter-spacing: 0.05em;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.path {
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* EXPバー */
+.expSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.expLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.expBarOuter {
+  height: 12px;
+  background: var(--card-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.expBarInner {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, white));
+  border-radius: 6px;
+  transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-width: 4px;
+}
+
+.expHint {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+/* 統計 */
+.statsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.statsTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.statItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg-secondary, rgba(0,0,0,0.04));
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.statDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.statDot[data-priority="high"]   { background: #ef4444; }
+.statDot[data-priority="medium"] { background: #f59e0b; }
+.statDot[data-priority="low"]    { background: #22c55e; }
+
+.statCount {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.statTotal {
+  grid-column: 1 / -1;
+  background: var(--accent);
+  color: white;
+}
+
+.statTotal .statCount {
+  font-size: 18px;
+}
+
+/* リセットボタン */
+.resetBtn {
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: none;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.resetBtn:hover {
+  opacity: 1;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  font-size: 16px;
+  color: var(--text-secondary);
+}
