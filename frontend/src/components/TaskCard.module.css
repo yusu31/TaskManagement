@@ -207,10 +207,10 @@
 }
 
 /* バルクドラッグ中：選択済み他カードが集まるアニメーション */
-.cardGathering {
+.card.cardGathering {
   opacity: 0;
   transform: scale(0.55) translateY(-10px);
-  transition: opacity 0.22s ease-in, transform 0.22s ease-in !important;
+  transition: opacity 0.22s ease-in, transform 0.22s ease-in;
   pointer-events: none;
 }
 

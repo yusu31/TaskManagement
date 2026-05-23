@@ -49,7 +49,7 @@ function App() {
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
-  const [bulkDragActive, setBulkDragActive] = useState(false);
+  const [bulkDragSourceId, setBulkDragSourceId] = useState<number | null>(null);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
@@ -392,8 +392,8 @@ function App() {
     });
   }, []);
 
-  const handleBulkDragStart = useCallback(() => setBulkDragActive(true), []);
-  const handleBulkDragEnd   = useCallback(() => setBulkDragActive(false), []);
+  const handleBulkDragStart = useCallback((taskId: number) => setBulkDragSourceId(taskId), []);
+  const handleBulkDragEnd   = useCallback(() => setBulkDragSourceId(null), []);
 
   const handleBulkDelete = useCallback(async () => {
     const ids = [...selectedIds];
@@ -412,6 +412,7 @@ function App() {
     const ids = [...selectedIds];
     setSelectedIds([]);
     setSelectionMode(false);
+    setBulkDragSourceId(null);
     setAllTasks((prev) => prev.map((t) => ids.includes(t.id) ? { ...t, columnId } : t));
     try {
       const tasksToMove = allTasks.filter((t) => ids.includes(t.id));
@@ -571,7 +572,7 @@ function App() {
         onBulkDrop={handleBulkMove}
         selectionMode={selectionMode}
         onToggleSelectionMode={handleToggleSelectionMode}
-        bulkDragActive={bulkDragActive}
+        bulkDragSourceId={bulkDragSourceId}
         onBulkDragStart={handleBulkDragStart}
         onBulkDragEnd={handleBulkDragEnd}
       />

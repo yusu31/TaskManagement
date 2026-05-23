@@ -28,12 +28,12 @@ interface Props {
   onBulkDrop: (newColumnId: number) => void;
   selectionMode: boolean;
   onToggleSelectionMode: () => void;
-  bulkDragActive: boolean;
-  onBulkDragStart: () => void;
+  bulkDragSourceId: number | null;
+  onBulkDragStart: (taskId: number) => void;
   onBulkDragEnd: () => void;
 }
 
-export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask, onBulkDrop, selectionMode, onToggleSelectionMode, bulkDragActive, onBulkDragStart, onBulkDragEnd }: Props) {
+export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask, onBulkDrop, selectionMode, onToggleSelectionMode, bulkDragSourceId, onBulkDragStart, onBulkDragEnd }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const lastDropIndexRef = useRef<number | null>(null);
@@ -205,7 +205,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
             />
             {sortedTasks.map((task, i) => (
               <>
-                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} isSelected={selectedIds.includes(task.id)} isSelectionMode={selectionMode || selectedIds.length > 0} selectionMode={selectionMode} onSelect={onSelectTask} selectedCount={selectedIds.length} bulkDragActive={bulkDragActive} onBulkDragStart={onBulkDragStart} onBulkDragEnd={onBulkDragEnd} />
+                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} isSelected={selectedIds.includes(task.id)} isSelectionMode={selectionMode || selectedIds.length > 0} selectionMode={selectionMode} onSelect={onSelectTask} selectedCount={selectedIds.length} bulkDragSourceId={bulkDragSourceId} onBulkDragStart={onBulkDragStart} onBulkDragEnd={onBulkDragEnd} />
                 <div
                   key={`zone-${task.id}`}
                   className={`${styles.dropZone} ${dropIndex === i + 1 ? styles.dropZoneActive : ''}`}

@@ -27,12 +27,12 @@ interface Props {
   selectionMode?: boolean;
   onSelect?: (id: number) => void;
   selectedCount?: number;
-  bulkDragActive?: boolean;
-  onBulkDragStart?: () => void;
+  bulkDragSourceId?: number | null;
+  onBulkDragStart?: (taskId: number) => void;
   onBulkDragEnd?: () => void;
 }
 
-export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, selectionMode, onSelect, selectedCount, bulkDragActive, onBulkDragStart, onBulkDragEnd }: Props) {
+export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, selectionMode, onSelect, selectedCount, bulkDragSourceId, onBulkDragStart, onBulkDragEnd }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const colorMap = useLabelColor();
@@ -40,7 +40,8 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
   const isOverdue =
     task.dueDate != null && new Date(task.dueDate) < new Date(new Date().toDateString());
 
-  const isGathering = !!(bulkDragActive && isSelected && !isDragging);
+  // ドラッグ元カード自身(task.id === bulkDragSourceId)は gathering しない
+  const isGathering = !!(bulkDragSourceId != null && isSelected && bulkDragSourceId !== task.id);
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('taskId', String(task.id));
@@ -49,7 +50,7 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
       e.dataTransfer.setData('bulkDrag', 'true');
       const count = selectedCount ?? 1;
       if (count > 1) {
-        onBulkDragStart?.();
+        onBulkDragStart?.(task.id);
         // スタック型ゴーストイメージを生成
         const stackCount = Math.min(count, 3);
         const wrapper = document.createElement('div');
