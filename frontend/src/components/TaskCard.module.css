@@ -11,7 +11,7 @@
   padding: 6px 9px 5px 13px;  /* left に優先度バー分スペース */
   box-shadow: 0 2px 0 var(--card-shadow, #ddd6fe);
   cursor: grab;
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
   user-select: none;
   position: relative;
   overflow: visible;
@@ -195,6 +195,23 @@
 .cardSelected {
   outline: 2px solid var(--text-muted, #7c6fa5);
   outline-offset: -2px;
+}
+
+.cardSelectable {
+  cursor: pointer;
+}
+
+.cardSelectable:hover {
+  outline: 2px dashed var(--text-muted, #7c6fa5);
+  outline-offset: -2px;
+}
+
+/* バルクドラッグ中：選択済み他カードが集まるアニメーション */
+.card.cardGathering {
+  opacity: 0;
+  transform: scale(0.55) translateY(-10px);
+  transition: opacity 0.22s ease-in, transform 0.22s ease-in;
+  pointer-events: none;
 }
 
 /* ===== アイコンボタン（複製・編集・削除） ===== */

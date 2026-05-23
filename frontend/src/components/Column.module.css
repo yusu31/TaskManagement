@@ -173,6 +173,32 @@
   box-shadow: 0 2px 0 var(--text-primary);
 }
 
+.selectModeBtn {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 99px;
+  cursor: pointer;
+  background: var(--app-bg);
+  color: var(--text-muted);
+  font-family: inherit;
+  box-shadow: 0 2px 0 var(--col-shadow);
+  transition: background 0.12s, color 0.12s, transform 0.1s, box-shadow 0.1s;
+  margin-left: auto;
+}
+
+.selectModeBtn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.selectModeBtnActive {
+  background: #7c3aed;
+  color: #fff;
+  box-shadow: 0 2px 0 #5b21b6;
+}
+
 /* カードリスト */
 .cards {
   display: flex;

@@ -19,9 +19,14 @@ interface Props {
   selectedIds: number[];
   onSelectTask: (id: number) => void;
   onBulkDrop: (newColumnId: number) => void;
+  selectionMode: boolean;
+  onToggleSelectionMode: () => void;
+  bulkDragSourceId: number | null;
+  onBulkDragStart: (taskId: number) => void;
+  onBulkDragEnd: () => void;
 }
 
-export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColumnReorder, onColumnColorChange, selectedIds, onSelectTask, onBulkDrop }: Props) {
+export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColumnReorder, onColumnColorChange, selectedIds, onSelectTask, onBulkDrop, selectionMode, onToggleSelectionMode, bulkDragSourceId, onBulkDragStart, onBulkDragEnd }: Props) {
   const [draggingColId, setDraggingColId]       = useState<number | null>(null);
   const [colDropIndex, setColDropIndex]         = useState<number | null>(null);
   const [draggingColHeight, setDraggingColHeight] = useState<number>(200);
@@ -98,6 +103,11 @@ export function Board({ columns, tasks, loading, error, onEdit, onDelete, onDupl
             selectedIds={selectedIds}
             onSelectTask={onSelectTask}
             onBulkDrop={onBulkDrop}
+            selectionMode={selectionMode}
+            onToggleSelectionMode={onToggleSelectionMode}
+            bulkDragSourceId={bulkDragSourceId}
+            onBulkDragStart={onBulkDragStart}
+            onBulkDragEnd={onBulkDragEnd}
           />
           <div
             className={`${styles.colDropZone} ${colDropIndex === i + 1 ? styles.colDropZoneActive : ''}`}

@@ -26,9 +26,14 @@ interface Props {
   selectedIds: number[];
   onSelectTask: (id: number) => void;
   onBulkDrop: (newColumnId: number) => void;
+  selectionMode: boolean;
+  onToggleSelectionMode: () => void;
+  bulkDragSourceId: number | null;
+  onBulkDragStart: (taskId: number) => void;
+  onBulkDragEnd: () => void;
 }
 
-export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask, onBulkDrop }: Props) {
+export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask, onBulkDrop, selectionMode, onToggleSelectionMode, bulkDragSourceId, onBulkDragStart, onBulkDragEnd }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const lastDropIndexRef = useRef<number | null>(null);
@@ -180,6 +185,13 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         >
           期限順
         </button>
+        <button
+          className={`${styles.selectModeBtn} ${selectionMode ? styles.selectModeBtnActive : ''}`}
+          onClick={onToggleSelectionMode}
+          title={selectionMode ? '選択モードを終了' : 'タップで選択モードに切り替え'}
+        >
+          {selectionMode ? '✓ 選択中' : '選択'}
+        </button>
       </div>
 
       <div className={styles.cards}>
@@ -193,7 +205,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
             />
             {sortedTasks.map((task, i) => (
               <>
-                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} isSelected={selectedIds.includes(task.id)} isSelectionMode={selectedIds.length > 0} onSelect={onSelectTask} />
+                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} isSelected={selectedIds.includes(task.id)} isSelectionMode={selectionMode || selectedIds.length > 0} selectionMode={selectionMode} onSelect={onSelectTask} selectedCount={selectedIds.length} bulkDragSourceId={bulkDragSourceId} onBulkDragStart={onBulkDragStart} onBulkDragEnd={onBulkDragEnd} />
                 <div
                   key={`zone-${task.id}`}
                   className={`${styles.dropZone} ${dropIndex === i + 1 ? styles.dropZoneActive : ''}`}
