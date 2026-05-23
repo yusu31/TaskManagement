@@ -26,9 +26,13 @@ interface Props {
   isSelectionMode?: boolean;
   selectionMode?: boolean;
   onSelect?: (id: number) => void;
+  selectedCount?: number;
+  bulkDragActive?: boolean;
+  onBulkDragStart?: () => void;
+  onBulkDragEnd?: () => void;
 }
 
-export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, selectionMode, onSelect }: Props) {
+export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, selectionMode, onSelect, selectedCount, bulkDragActive, onBulkDragStart, onBulkDragEnd }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const colorMap = useLabelColor();
@@ -36,22 +40,59 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
   const isOverdue =
     task.dueDate != null && new Date(task.dueDate) < new Date(new Date().toDateString());
 
+  const isGathering = !!(bulkDragActive && isSelected && !isDragging);
+
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('taskId', String(task.id));
-    if (isSelected && isSelectionMode) {
+    const isBulk = isSelected && isSelectionMode;
+    if (isBulk) {
       e.dataTransfer.setData('bulkDrag', 'true');
+      const count = selectedCount ?? 1;
+      if (count > 1) {
+        onBulkDragStart?.();
+        // スタック型ゴーストイメージを生成
+        const stackCount = Math.min(count, 3);
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'position:absolute;top:-9999px;left:-9999px;pointer-events:none;width:240px;height:80px;';
+        // 背面カード（後ろから順に）
+        for (let i = stackCount - 1; i >= 1; i--) {
+          const back = document.createElement('div');
+          const rot = i === 1 ? -3 : 2.5;
+          back.style.cssText = `position:absolute;width:220px;height:52px;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:9px;top:${10 + i * 5}px;left:${i * 2}px;transform:rotate(${rot}deg);box-shadow:0 2px 0 #ddd6fe;`;
+          wrapper.appendChild(back);
+        }
+        // 前面カード（タイトル表示）
+        const front = document.createElement('div');
+        front.style.cssText = 'position:absolute;width:220px;height:52px;background:#faf9ff;border:1.5px solid #ede9fe;border-radius:9px;top:10px;left:0;box-shadow:0 4px 14px rgba(124,58,237,0.28);display:flex;align-items:center;padding:0 13px;box-sizing:border-box;';
+        const titleEl = document.createElement('span');
+        titleEl.textContent = task.title.length > 22 ? task.title.slice(0, 22) + '…' : task.title;
+        titleEl.style.cssText = 'font-size:13px;font-weight:600;color:#3d3557;overflow:hidden;white-space:nowrap;';
+        front.appendChild(titleEl);
+        wrapper.appendChild(front);
+        // 件数バッジ
+        const badge = document.createElement('div');
+        badge.textContent = `${count}件`;
+        badge.style.cssText = 'position:absolute;top:0;right:0;z-index:10;background:#7c3aed;color:#fff;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(124,58,237,0.45);white-space:nowrap;';
+        wrapper.appendChild(badge);
+        document.body.appendChild(wrapper);
+        e.dataTransfer.setDragImage(wrapper, 110, 36);
+        setTimeout(() => wrapper.remove(), 0);
+      }
     }
     e.dataTransfer.effectAllowed = 'move';
     e.stopPropagation();
     setTimeout(() => setIsDragging(true), 0);
   };
 
-  const handleDragEnd = () => setIsDragging(false);
+  const handleDragEnd = () => {
+    setIsDragging(false);
+    onBulkDragEnd?.();
+  };
 
   return (
     <>
     <div
-      className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${isSelected ? styles.cardSelected : ''} ${selectionMode ? styles.cardSelectable : ''}`}
+      className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${isSelected ? styles.cardSelected : ''} ${selectionMode ? styles.cardSelectable : ''} ${isGathering ? styles.cardGathering : ''}`}
       draggable
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}

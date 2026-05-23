@@ -49,6 +49,7 @@ function App() {
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
+  const [bulkDragActive, setBulkDragActive] = useState(false);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
@@ -391,6 +392,9 @@ function App() {
     });
   }, []);
 
+  const handleBulkDragStart = useCallback(() => setBulkDragActive(true), []);
+  const handleBulkDragEnd   = useCallback(() => setBulkDragActive(false), []);
+
   const handleBulkDelete = useCallback(async () => {
     const ids = [...selectedIds];
     setSelectedIds([]);
@@ -567,6 +571,9 @@ function App() {
         onBulkDrop={handleBulkMove}
         selectionMode={selectionMode}
         onToggleSelectionMode={handleToggleSelectionMode}
+        bulkDragActive={bulkDragActive}
+        onBulkDragStart={handleBulkDragStart}
+        onBulkDragEnd={handleBulkDragEnd}
       />
 
       {isCreateModalOpen && addingColumnId !== null && (
