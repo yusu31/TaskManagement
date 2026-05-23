@@ -48,6 +48,7 @@ function App() {
   const settingsRef = useRef<HTMLDivElement>(null);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
@@ -383,9 +384,17 @@ function App() {
     );
   }, []);
 
+  const handleToggleSelectionMode = useCallback(() => {
+    setSelectionMode((v) => {
+      if (v) setSelectedIds([]);
+      return !v;
+    });
+  }, []);
+
   const handleBulkDelete = useCallback(async () => {
     const ids = [...selectedIds];
     setSelectedIds([]);
+    setSelectionMode(false);
     setAllTasks((prev) => prev.filter((t) => !ids.includes(t.id)));
     try {
       await Promise.all(ids.map((id) => deleteTask(id)));
@@ -398,6 +407,7 @@ function App() {
   const handleBulkMove = useCallback(async (columnId: number) => {
     const ids = [...selectedIds];
     setSelectedIds([]);
+    setSelectionMode(false);
     setAllTasks((prev) => prev.map((t) => ids.includes(t.id) ? { ...t, columnId } : t));
     try {
       const tasksToMove = allTasks.filter((t) => ids.includes(t.id));
@@ -532,7 +542,7 @@ function App() {
             <button className={styles.selectionDeleteBtn} onClick={() => setShowBulkDeleteConfirm(true)}>
               まとめて削除
             </button>
-            <button className={styles.selectionClearBtn} onClick={() => setSelectedIds([])}>
+            <button className={styles.selectionClearBtn} onClick={() => { setSelectedIds([]); setSelectionMode(false); }}>
               選択解除
             </button>
           </div>
@@ -555,6 +565,8 @@ function App() {
         selectedIds={selectedIds}
         onSelectTask={handleSelectTask}
         onBulkDrop={handleBulkMove}
+        selectionMode={selectionMode}
+        onToggleSelectionMode={handleToggleSelectionMode}
       />
 
       {isCreateModalOpen && addingColumnId !== null && (

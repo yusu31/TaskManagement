@@ -24,10 +24,11 @@ interface Props {
   onDuplicate?: (task: Task) => void;
   isSelected?: boolean;
   isSelectionMode?: boolean;
+  selectionMode?: boolean;
   onSelect?: (id: number) => void;
 }
 
-export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, onSelect }: Props) {
+export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, selectionMode, onSelect }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const colorMap = useLabelColor();
@@ -50,10 +51,11 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
   return (
     <>
     <div
-      className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${isSelected ? styles.cardSelected : ''}`}
+      className={`${styles.card} ${isDragging ? styles.cardDragging : ''} ${isSelected ? styles.cardSelected : ''} ${selectionMode ? styles.cardSelectable : ''}`}
       draggable
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
+      onClick={selectionMode ? () => onSelect?.(task.id) : undefined}
     >
       {/* 選択チェックボックス（ホバー時・選択モード時に表示） */}
       <div
@@ -114,7 +116,7 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
           </span>
         )}
         <span className={styles.spacer} />
-        {onDuplicate && (
+        {!selectionMode && onDuplicate && (
           <button
             className={styles.duplicateButton}
             onClick={(e) => { e.stopPropagation(); onDuplicate(task); }}
@@ -123,20 +125,24 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
             📋
           </button>
         )}
-        <button
-          className={styles.editButton}
-          onClick={(e) => { e.stopPropagation(); onEdit(task); }}
-          title="編集"
-        >
-          ✏️
-        </button>
-        <button
-          className={styles.deleteButton}
-          onClick={(e) => { e.stopPropagation(); setShowDeleteModal(true); }}
-          title="削除"
-        >
-          🗑️
-        </button>
+        {!selectionMode && (
+          <button
+            className={styles.editButton}
+            onClick={(e) => { e.stopPropagation(); onEdit(task); }}
+            title="編集"
+          >
+            ✏️
+          </button>
+        )}
+        {!selectionMode && (
+          <button
+            className={styles.deleteButton}
+            onClick={(e) => { e.stopPropagation(); setShowDeleteModal(true); }}
+            title="削除"
+          >
+            🗑️
+          </button>
+        )}
       </div>
     </div>
 

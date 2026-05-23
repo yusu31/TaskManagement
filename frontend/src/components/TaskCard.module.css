@@ -197,6 +197,15 @@
   outline-offset: -2px;
 }
 
+.cardSelectable {
+  cursor: pointer;
+}
+
+.cardSelectable:hover {
+  outline: 2px dashed var(--text-muted, #7c6fa5);
+  outline-offset: -2px;
+}
+
 /* ===== アイコンボタン（複製・編集・削除） ===== */
 .duplicateButton,
 .editButton,
