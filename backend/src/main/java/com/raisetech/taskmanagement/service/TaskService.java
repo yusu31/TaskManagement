@@ -72,6 +72,7 @@ public class TaskService {
     @Transactional
     public Optional<Task> updateTask(Long id, UpdateTaskRequest request) {
         return taskRepository.findById(id).map(task -> {
+            Long prevColumnId = task.getColumnId();
             task.setTitle(request.getTitle());
             task.setDescription(request.getDescription());
             task.setPriority(request.getPriority() != null ? request.getPriority() : Priority.MEDIUM);
