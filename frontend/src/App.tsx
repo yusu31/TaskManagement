@@ -12,10 +12,7 @@ import { LabelManageModal } from './components/LabelManageModal';
 import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { StatsPanel } from './components/StatsPanel';
-import { CharacterPage } from './components/CharacterPage';
 import styles from './App.module.css';
-
-type ActiveView = 'board' | 'character';
 
 type ThemeKey =
   | 'rose' | 'blossom' | 'honey' | 'sunset' | 'sky'
@@ -64,12 +61,6 @@ function App() {
     try { return JSON.parse(localStorage.getItem('taskboard_label_colors') ?? '{}'); }
     catch { return {}; }
   });
-
-  const [activeView, setActiveView] = useState<ActiveView>('board');
-  const [careerRefreshKey, setCareerRefreshKey] = useState(0);
-  const triggerCareerRefresh = useCallback(() => {
-    setCareerRefreshKey((k) => k + 1);
-  }, []);
 
   const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [newColumnName, setNewColumnName]   = useState('');
@@ -234,11 +225,6 @@ function App() {
             dueDate: task.dueDate ?? undefined,
             labels: task.labels,
           });
-          // 完了カラムへの移動でキャリアキャラクターのEXPをリフレッシュ
-          const destColumn = columns.find((c) => c.id === newColumnId);
-          if (destColumn?.name === '完了') {
-            triggerCareerRefresh();
-          }
         } catch {
           refresh();
           alert('移動に失敗しました。もう一度お試しください。');
@@ -248,7 +234,7 @@ function App() {
 
       reorderTasks(newOrder.map((t, i) => ({ id: t.id, position: i + 1 }))).catch(() => {});
     },
-    [allTasks, columns, refresh, triggerCareerRefresh]
+    [allTasks, refresh]
   );
 
   // ===== タスク登録・更新 =====
@@ -455,15 +441,6 @@ function App() {
         onLabelManage={() => setIsLabelManageOpen(true)}
         rightContent={
           <>
-            {/* 🐣 キャリアモンスターページ */}
-            <button
-              className={`${styles.barActionBtn} ${activeView === 'character' ? styles.barActionBtnActive : ''}`}
-              onClick={() => setActiveView((v) => v === 'character' ? 'board' : 'character')}
-              title="キャリアモンスター"
-            >
-              🐣
-            </button>
-
             {/* 📑 リスト追加 */}
             {isAddingColumn ? (
               <div className={styles.barAddColumnForm}>
@@ -562,27 +539,23 @@ function App() {
         </div>
       )}
 
-      {activeView === 'character' ? (
-        <CharacterPage refreshKey={careerRefreshKey} />
-      ) : (
-        <Board
-          columns={columns}
-          tasks={filteredTasks}
-          loading={loading}
-          error={error}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onDuplicate={handleDuplicate}
-          onAddTask={handleAddTask}
-          onDrop={handleDrop}
-          onDeleteColumn={handleDeleteColumn}
-          onColumnReorder={handleColumnReorder}
-          onColumnColorChange={handleColumnColorChange}
-          selectedIds={selectedIds}
-          onSelectTask={handleSelectTask}
-          onBulkDrop={handleBulkMove}
-        />
-      )}
+      <Board
+        columns={columns}
+        tasks={filteredTasks}
+        loading={loading}
+        error={error}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        onDuplicate={handleDuplicate}
+        onAddTask={handleAddTask}
+        onDrop={handleDrop}
+        onDeleteColumn={handleDeleteColumn}
+        onColumnReorder={handleColumnReorder}
+        onColumnColorChange={handleColumnColorChange}
+        selectedIds={selectedIds}
+        onSelectTask={handleSelectTask}
+        onBulkDrop={handleBulkMove}
+      />
 
       {isCreateModalOpen && addingColumnId !== null && (
         <TaskCreateModal

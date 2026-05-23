@@ -19,9 +19,3 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 SELECT setval('tasks_id_seq', (SELECT MAX(id) FROM tasks));
-
--- キャリアキャラクターの初期データ（シングルユーザー・id=1固定）
-INSERT INTO career_characters (id, total_exp, level, career_path,
-  completed_high_count, completed_medium_count, completed_low_count, created_at, updated_at)
-VALUES (1, 0, 1, 'NEUTRAL', 0, 0, 0, NOW(), NOW())
-ON CONFLICT (id) DO NOTHING;
