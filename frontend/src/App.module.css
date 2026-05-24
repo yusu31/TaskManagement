@@ -396,6 +396,15 @@
   background: var(--app-bg);
 }
 
+/* ===== StatsPanel + FocusScore 横並び ===== */
+.subBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 20px;
+  flex-shrink: 0;
+}
+
 /* ===== 一括選択バー ===== */
 .selectionBar {
   background: var(--col-border);

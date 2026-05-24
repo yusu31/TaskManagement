@@ -12,6 +12,7 @@ import { LabelManageModal } from './components/LabelManageModal';
 import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { StatsPanel } from './components/StatsPanel';
+import { FocusScore } from './components/FocusScore';
 import styles from './App.module.css';
 
 type ThemeKey =
@@ -536,7 +537,10 @@ function App() {
         }
       />
 
-      <StatsPanel tasks={allTasks} columns={columns} />
+      <div className={styles.subBar}>
+        <StatsPanel tasks={allTasks} columns={columns} />
+        <FocusScore />
+      </div>
 
       {/* 一括操作バー（1件以上選択時に表示） */}
       {selectedIds.length > 0 && (
