@@ -126,9 +126,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
     ? `「${column.name}」を削除します。このリストのタスク ${tasks.length} 件も一緒に削除されます。よろしいですか？`
     : undefined;
 
-  const taskIds = tasks.map((t) => t.id);
-  const hasSelectedInColumn = selectedIds.some((id) => taskIds.includes(id));
-  const isSelectActive = selectionMode || hasSelectedInColumn;
+  const isSelectActive = selectionMode || selectedIds.length > 0;
 
   return (
     <>
@@ -216,16 +214,16 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
           <button
             className={`${styles.selectModeBtn} ${isSelectActive ? styles.selectModeBtnActive : ''}`}
             onClick={onToggleSelectionMode}
-            title={selectionMode ? '選択モードを終了' : '選択モードに切り替え'}
+            title={isSelectActive ? '選択解除' : '選択'}
           >
-            {isSelectActive ? '☑' : '○'}
+            {isSelectActive ? '✓' : '✓'}
           </button>
           <button
             className={styles.addTaskBtn}
             onClick={() => onAddTask(column.id)}
             title={`${column.name}にタスクを追加`}
           >
-            ＋
+            ➕
           </button>
         </div>
         <div className={styles.actionRight}>

@@ -123,7 +123,7 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
       draggable
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
-      onClick={selectionMode ? () => onSelect?.(task.id) : undefined}
+      onClick={isSelectionMode ? () => onSelect?.(task.id) : undefined}
     >
       {/* 選択チェックボックス（ホバー時・選択モード時に表示） */}
       <div
