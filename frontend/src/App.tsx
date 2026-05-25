@@ -481,34 +481,12 @@ function App() {
     }
   }, [refresh]);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const overdueCount = allTasks.filter((t) => t.dueDate && t.dueDate < today).length;
-  const todayCount   = allTasks.filter((t) => t.dueDate === today).length;
-
   return (
     <LabelColorContext.Provider value={labelColorMap}>
     <div className={styles.app}>
       <header className={styles.header}>
         <h1 className={styles.logo}>TaskBoard</h1>
         <span className={styles.headerSpacer} />
-        {overdueCount > 0 && (
-          <button
-            className={styles.headerBadgeOverdue}
-            onClick={() => setFilter((f) => ({ ...f, deadline: f.deadline === 'overdue' ? null : 'overdue' }))}
-            title="期限切れのタスクを表示"
-          >
-            ⚠️ {overdueCount}件
-          </button>
-        )}
-        {todayCount > 0 && (
-          <button
-            className={styles.headerBadgeToday}
-            onClick={() => setFilter((f) => ({ ...f, deadline: f.deadline === 'today' ? null : 'today' }))}
-            title="今日期限のタスクを表示"
-          >
-            📅 {todayCount}件
-          </button>
-        )}
         <FocusScore />
       </header>
 

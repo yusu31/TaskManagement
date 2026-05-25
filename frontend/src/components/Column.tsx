@@ -68,10 +68,6 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
     if (e.key === 'Escape') setIsEditingName(false);
   };
 
-  const handleSort = (key: 'pri' | 'due') => {
-    setSortKey((prev) => (prev === key ? null : key));
-  };
-
   const sortedTasks = [...tasks].sort((a, b) => {
     if (sortKey === 'pri') {
       const diff = (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99);
@@ -130,6 +126,10 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
     ? `「${column.name}」を削除します。このリストのタスク ${tasks.length} 件も一緒に削除されます。よろしいですか？`
     : undefined;
 
+  const taskIds = tasks.map((t) => t.id);
+  const hasSelectedInColumn = selectedIds.some((id) => taskIds.includes(id));
+  const isSelectActive = selectionMode || hasSelectedInColumn;
+
   return (
     <>
     <div
@@ -139,7 +139,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
       onDragLeave={handleColumnDragLeave}
       onDrop={handleColumnDrop}
     >
-      {/* アクセントカラーバー（クリックでカラーピッカー）(D-03) */}
+      {/* アクセントカラーバー（クリックでカラーピッカー） */}
       <div
         className={styles.colorBar}
         style={{ background: column.accentColor ?? `var(--col-accent-${colIndex % 6})` }}
@@ -155,6 +155,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         />
       </div>
 
+      {/* 1行目：⠿ カラム名 件数 … ✕ */}
       <div className={styles.header}>
         <div
           className={styles.dragHandle}
@@ -201,22 +202,6 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         )}
         <span className={styles.count}>{tasks.length}</span>
         <button
-          className={styles.addTaskBtn}
-          onClick={() => onAddTask(column.id)}
-          title={`${column.name}にタスクを追加`}
-        >
-          📝
-        </button>
-        {tasks.length > 0 && (
-          <button
-            className={styles.clearColumnBtn}
-            onClick={() => setShowClearModal(true)}
-            title={`${column.name}のタスクをすべて削除`}
-          >
-            🗑️
-          </button>
-        )}
-        <button
           className={styles.deleteColumnBtn}
           onClick={() => setShowDeleteColumnModal(true)}
           title={`${column.name}を削除`}
@@ -225,26 +210,44 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         </button>
       </div>
 
-      <div className={styles.sortRow}>
-        <button
-          className={`${styles.sortBtn} ${sortKey === 'pri' ? styles.sortBtnActive : ''}`}
-          onClick={() => handleSort('pri')}
-        >
-          優先度順
-        </button>
-        <button
-          className={`${styles.sortBtn} ${sortKey === 'due' ? styles.sortBtnActive : ''}`}
-          onClick={() => handleSort('due')}
-        >
-          期限順
-        </button>
-        <button
-          className={`${styles.selectModeBtn} ${selectionMode ? styles.selectModeBtnActive : ''}`}
-          onClick={onToggleSelectionMode}
-          title={selectionMode ? '選択モードを終了' : 'タップで選択モードに切り替え'}
-        >
-          {selectionMode ? '✓ 選択中' : '選択'}
-        </button>
+      {/* 2行目：○選択 ＋追加 … ソート▼ 🗑️ */}
+      <div className={styles.actionRow}>
+        <div className={styles.actionLeft}>
+          <button
+            className={`${styles.selectModeBtn} ${isSelectActive ? styles.selectModeBtnActive : ''}`}
+            onClick={onToggleSelectionMode}
+            title={selectionMode ? '選択モードを終了' : '選択モードに切り替え'}
+          >
+            {isSelectActive ? '☑' : '○'}
+          </button>
+          <button
+            className={styles.addTaskBtn}
+            onClick={() => onAddTask(column.id)}
+            title={`${column.name}にタスクを追加`}
+          >
+            ＋
+          </button>
+        </div>
+        <div className={styles.actionRight}>
+          <select
+            className={styles.sortSelect}
+            value={sortKey ?? ''}
+            onChange={(e) => setSortKey((e.target.value as SortKey) || null)}
+          >
+            <option value="">作成順</option>
+            <option value="due">期限順</option>
+            <option value="pri">優先度順</option>
+          </select>
+          {tasks.length > 0 && (
+            <button
+              className={styles.clearColumnBtn}
+              onClick={() => setShowClearModal(true)}
+              title={`${column.name}のタスクをすべて削除`}
+            >
+              🗑️
+            </button>
+          )}
+        </div>
       </div>
 
       <div className={styles.cards}>
