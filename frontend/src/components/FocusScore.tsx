@@ -22,26 +22,31 @@ const LEVEL_CONFIG: Record<Level, { icon: string; label: string; desc: string }>
 };
 
 export function FocusScore() {
-  const [weather, setWeather]   = useState<WeatherData | null>(null);
-  const [score, setScore]       = useState<number | null>(null);
-  const [cityName, setCityName] = useState('');
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [weather, setWeather]                   = useState<WeatherData | null>(null);
+  const [score, setScore]                       = useState<number | null>(null);
+  const [cityName, setCityName]                 = useState('');
+  const [isRealLocation, setIsRealLocation]     = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const [loading, setLoading]                   = useState(true);
+  const [error, setError]                       = useState(false);
+  const [expanded, setExpanded]                 = useState(false);
+  const [reloadKey, setReloadKey]               = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const { lat, lon } = await getLocation();
+        const loc = await getLocation();
         const [data, city] = await Promise.all([
-          fetchWeather(lat, lon),
-          getCityName(lat, lon),
+          fetchWeather(loc.lat, loc.lon),
+          getCityName(loc.lat, loc.lon),
         ]);
         if (cancelled) return;
         setWeather(data);
         setScore(calcFocusScore(data.temperature, data.humidity, data.pressure));
         setCityName(city);
+        setIsRealLocation(loc.isReal);
+        setPermissionDenied(loc.permissionDenied);
       } catch {
         if (!cancelled) setError(true);
       } finally {
@@ -49,7 +54,13 @@ export function FocusScore() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadKey]);
+
+  const handleRetry = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   if (loading) {
     return (
@@ -78,7 +89,18 @@ export function FocusScore() {
       <div className={styles.main}>
         <div className={styles.labelRow}>
           <span className={styles.label}>今日の集中力予測</span>
-          {cityName && <span className={styles.city}>📍 {cityName}</span>}
+          {isRealLocation && cityName && (
+            <span className={styles.city}>📍 {cityName}</span>
+          )}
+          {!isRealLocation && (
+            <button
+              className={styles.locationBtn}
+              onClick={handleRetry}
+              title="現在地を取得する"
+            >
+              📍 現在地を使用する
+            </button>
+          )}
         </div>
         <div className={styles.barWrap}>
           <div className={styles.bar} style={{ width: `${score}%` }} />
@@ -100,6 +122,11 @@ export function FocusScore() {
             <span>💧 {weather.humidity}%</span>
             <span>🌀 {weather.pressure.toFixed(0)} hPa</span>
           </div>
+          {permissionDenied && (
+            <p className={styles.permissionNote}>
+              ブラウザのアドレスバー横 🔒 → 位置情報を「許可」にしてから再取得してください
+            </p>
+          )}
         </div>
       )}
     </div>

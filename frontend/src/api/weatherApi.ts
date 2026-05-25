@@ -76,15 +76,33 @@ export async function getCityName(lat: number, lon: number): Promise<string> {
   }
 }
 
-export function getLocation(): Promise<{ lat: number; lon: number }> {
+export interface LocationResult {
+  lat: number;
+  lon: number;
+  isReal: boolean;
+  permissionDenied: boolean;
+}
+
+const TOKYO = { lat: 35.69, lon: 139.69 };
+
+export function getLocation(): Promise<LocationResult> {
   return new Promise((resolve) => {
     if (!navigator.geolocation) {
-      resolve({ lat: 35.69, lon: 139.69 }); // 東京フォールバック
+      resolve({ ...TOKYO, isReal: false, permissionDenied: false });
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      ()    => resolve({ lat: 35.69, lon: 139.69 }),
+      (pos) => resolve({
+        lat: pos.coords.latitude,
+        lon: pos.coords.longitude,
+        isReal: true,
+        permissionDenied: false,
+      }),
+      (err) => resolve({
+        ...TOKYO,
+        isReal: false,
+        permissionDenied: err.code === 1, // PERMISSION_DENIED
+      }),
       { timeout: 5000 },
     );
   });

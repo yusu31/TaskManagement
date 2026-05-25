@@ -59,6 +59,30 @@
   white-space: nowrap;
 }
 
+.locationBtn {
+  font-size: 0.6rem;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1.5px solid #c4b5fd;
+  background: var(--app-bg, #f0ecff);
+  color: #7c3aed;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, opacity 0.12s;
+  flex-shrink: 0;
+}
+
+.locationBtn:hover {
+  background: #ede9fe;
+}
+
+.locationBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* ===== プログレスバー ===== */
 .barWrap {
   height: 5px;
@@ -135,6 +159,13 @@
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--text-muted, #7c6fa5);
+}
+
+.permissionNote {
+  margin: 8px 0 0;
+  font-size: 0.68rem;
+  color: #f97316;
+  line-height: 1.5;
 }
 
 /* ===== ローディング ===== */
