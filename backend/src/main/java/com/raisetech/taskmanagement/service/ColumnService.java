@@ -52,6 +52,22 @@ public class ColumnService {
     }
 
     @Transactional
+    public boolean renameColumn(Long id, String name) {
+        Optional<BoardColumn> opt = columnRepository.findById(id);
+        if (opt.isEmpty()) return false;
+        opt.get().setName(name);
+        columnRepository.save(opt.get());
+        return true;
+    }
+
+    @Transactional
+    public boolean clearTasks(Long id) {
+        if (!columnRepository.existsById(id)) return false;
+        taskRepository.deleteByColumnId(id);
+        return true;
+    }
+
+    @Transactional
     public boolean updateAccentColor(Long id, String color) {
         Optional<BoardColumn> opt = columnRepository.findById(id);
         if (opt.isEmpty()) return false;

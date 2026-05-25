@@ -113,6 +113,20 @@
   line-height: 1.3;
 }
 
+.titleInput {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary, #3d3557);
+  margin: 0 0 3px;
+  width: 100%;
+  border: 1.5px solid #a78bfa;
+  border-radius: 5px;
+  padding: 2px 5px;
+  background: var(--card-bg, #fff);
+  outline: none;
+  box-sizing: border-box;
+}
+
 /* ===== メタ（優先度・期限・ボタン） ===== */
 .meta {
   display: flex;

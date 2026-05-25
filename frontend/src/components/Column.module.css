@@ -129,6 +129,42 @@
   color: #ef4444;
 }
 
+/* カラム名インライン編集 */
+.titleInput {
+  font-size: 0.92rem;
+  font-weight: 800;
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid #a78bfa;
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: var(--col-bg, #f5f0ff);
+  color: var(--text-primary, #3d3557);
+  outline: none;
+}
+
+/* 🗑️ カラム内一括削除ボタン */
+.clearColumnBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+.clearColumnBtn:hover {
+  background: #fee2e2;
+  opacity: 1;
+}
+
 /* ドラッグ中のカラム：幅を畳んで隣のカラムをずらす */
 .columnDragging {
   width: 0;
