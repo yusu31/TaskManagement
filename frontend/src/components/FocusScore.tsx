@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { fetchWeather, calcFocusScore, getLocation } from '../api/weatherApi';
+import { fetchWeather, calcFocusScore, getLocation, getCityName } from '../api/weatherApi';
 import type { WeatherData } from '../api/weatherApi';
 import styles from './FocusScore.module.css';
 
@@ -14,16 +14,17 @@ function getLevel(score: number): Level {
 }
 
 const LEVEL_CONFIG: Record<Level, { icon: string; label: string; desc: string }> = {
-  great:  { icon: '🔥', label: '絶好調',   desc: '最高の集中力！今日はバリバリこなそう' },
-  good:   { icon: '👍', label: '好調',      desc: '集中できそう。ペース上げていこう' },
-  normal: { icon: '☕', label: 'ふつう',    desc: '適度に休憩を入れながらコツコツと' },
-  low:    { icon: '⚠️', label: 'やや重め',  desc: '無理しすぎず。難しいタスクは後回しも◎' },
-  bad:    { icon: '🌧️', label: '低気圧注意', desc: 'ゆっくりペースで。軽いタスクから始めよう' },
+  great:  { icon: '🤩', label: '絶好調',    desc: '最高の集中力！今日はバリバリこなそう' },
+  good:   { icon: '😆', label: '好調',       desc: '集中できそう。ペース上げていこう' },
+  normal: { icon: '🙂', label: 'ふつう',     desc: '適度に休憩を入れながらコツコツと' },
+  low:    { icon: '😰', label: 'やや重め',   desc: '無理しすぎず。難しいタスクは後回しも◎' },
+  bad:    { icon: '😵', label: '低気圧注意', desc: 'ゆっくりペースで。軽いタスクから始めよう' },
 };
 
 export function FocusScore() {
   const [weather, setWeather]   = useState<WeatherData | null>(null);
   const [score, setScore]       = useState<number | null>(null);
+  const [cityName, setCityName] = useState('');
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -33,10 +34,14 @@ export function FocusScore() {
     (async () => {
       try {
         const { lat, lon } = await getLocation();
-        const data = await fetchWeather(lat, lon);
+        const [data, city] = await Promise.all([
+          fetchWeather(lat, lon),
+          getCityName(lat, lon),
+        ]);
         if (cancelled) return;
         setWeather(data);
         setScore(calcFocusScore(data.temperature, data.humidity, data.pressure));
+        setCityName(city);
       } catch {
         if (!cancelled) setError(true);
       } finally {
@@ -71,7 +76,10 @@ export function FocusScore() {
       <span className={styles.icon}>{cfg.icon}</span>
 
       <div className={styles.main}>
-        <span className={styles.label}>今日の集中力予測</span>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>今日の集中力予測</span>
+          {cityName && <span className={styles.city}>📍 {cityName}</span>}
+        </div>
         <div className={styles.barWrap}>
           <div className={styles.bar} style={{ width: `${score}%` }} />
         </div>

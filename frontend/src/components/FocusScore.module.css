@@ -39,10 +39,23 @@
   min-width: 120px;
 }
 
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .label {
   font-size: 0.65rem;
   font-weight: 700;
   color: var(--text-muted, #7c6fa5);
+  white-space: nowrap;
+}
+
+.city {
+  font-size: 0.6rem;
+  color: var(--text-muted, #7c6fa5);
+  opacity: 0.75;
   white-space: nowrap;
 }
 

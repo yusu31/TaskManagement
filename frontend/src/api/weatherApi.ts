@@ -62,6 +62,20 @@ export function calcFocusScore(temperature: number, humidity: number, pressure: 
   return Math.round(pressureScore * 0.5 + tempScore * 0.25 + humScore * 0.25);
 }
 
+export async function getCityName(lat: number, lon: number): Promise<string> {
+  try {
+    const url =
+      `https://api.bigdatacloud.net/data/reverse-geocode-client` +
+      `?latitude=${lat}&longitude=${lon}&localityLanguage=ja`;
+    const res = await fetch(url);
+    if (!res.ok) return '';
+    const data = await res.json();
+    return (data.city || data.locality || data.principalSubdivision || '') as string;
+  } catch {
+    return '';
+  }
+}
+
 export function getLocation(): Promise<{ lat: number; lon: number }> {
   return new Promise((resolve) => {
     if (!navigator.geolocation) {
