@@ -55,6 +55,26 @@ public class ColumnController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{id}/name")
+    public ResponseEntity<Void> renameColumn(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        String name = body.get("name");
+        if (name == null || name.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (!columnService.renameColumn(id, name.trim())) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/tasks")
+    public ResponseEntity<Void> clearTasks(@PathVariable Long id) {
+        if (!columnService.clearTasks(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     @PatchMapping("/{id}/color")
     public ResponseEntity<Void> updateColumnColor(@PathVariable Long id, @RequestBody Map<String, String> body) {
         String color = body.get("color");

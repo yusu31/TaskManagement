@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { Task } from '../types/task';
 import { getLabelStyle } from '../types/task';
 import { useLabelColor } from '../context/LabelColorContext';
@@ -30,12 +30,38 @@ interface Props {
   bulkDragSourceId?: number | null;
   onBulkDragStart?: (taskId: number) => void;
   onBulkDragEnd?: () => void;
+  onInlineEdit?: (taskId: number, newTitle: string) => void;
 }
 
-export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, selectionMode, onSelect, selectedCount, bulkDragSourceId, onBulkDragStart, onBulkDragEnd }: Props) {
+export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSelectionMode, selectionMode, onSelect, selectedCount, bulkDragSourceId, onBulkDragStart, onBulkDragEnd, onInlineEdit }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [editingTitle, setEditingTitle] = useState('');
+  const titleInputRef = useRef<HTMLInputElement>(null);
   const colorMap = useLabelColor();
+
+  useEffect(() => {
+    if (isEditingTitle) titleInputRef.current?.select();
+  }, [isEditingTitle]);
+
+  const handleTitleDoubleClick = (e: React.MouseEvent) => {
+    if (selectionMode) return;
+    e.stopPropagation();
+    setEditingTitle(task.title);
+    setIsEditingTitle(true);
+  };
+
+  const commitTitle = () => {
+    const trimmed = editingTitle.trim();
+    if (trimmed && trimmed !== task.title) onInlineEdit?.(task.id, trimmed);
+    setIsEditingTitle(false);
+  };
+
+  const handleTitleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') commitTitle();
+    if (e.key === 'Escape') setIsEditingTitle(false);
+  };
 
   const isOverdue =
     task.dueDate != null && new Date(task.dueDate) < new Date(new Date().toDateString());
@@ -97,7 +123,7 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
       draggable
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
-      onClick={selectionMode ? () => onSelect?.(task.id) : undefined}
+      onClick={isSelectionMode ? () => onSelect?.(task.id) : undefined}
     >
       {/* 選択チェックボックス（ホバー時・選択モード時に表示） */}
       <div
@@ -136,7 +162,21 @@ export function TaskCard({ task, onEdit, onDelete, onDuplicate, isSelected, isSe
       )}
 
       {/* タイトル */}
-      <p className={styles.title}>{task.title}</p>
+      {isEditingTitle ? (
+        <input
+          ref={titleInputRef}
+          className={styles.titleInput}
+          value={editingTitle}
+          onChange={(e) => setEditingTitle(e.target.value)}
+          onBlur={commitTitle}
+          onKeyDown={handleTitleKeyDown}
+          onClick={(e) => e.stopPropagation()}
+        />
+      ) : (
+        <p className={styles.title} onDoubleClick={handleTitleDoubleClick}>
+          {task.title}
+        </p>
+      )}
 
       {/* ホバー時説明文プレビュー (D-07) */}
       {task.description && (

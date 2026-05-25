@@ -30,6 +30,37 @@
   flex: 1;
 }
 
+/* 期限バッジ（ヘッダー） */
+.headerBadgeOverdue {
+  background: #ef4444;
+  color: #fff;
+  border: none;
+  border-radius: 99px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+
+.headerBadgeOverdue:hover { opacity: 0.85; }
+
+.headerBadgeToday {
+  background: #f59e0b;
+  color: #fff;
+  border: none;
+  border-radius: 99px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+
+.headerBadgeToday:hover { opacity: 0.85; }
+
 /* ===== 汎用ヘッダーアイコンボタン ===== */
 .headerIconBtn {
   background: rgba(255, 255, 255, 0.2);

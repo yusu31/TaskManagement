@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { Task, Column } from '../types/task';
 import { TaskCard } from './TaskCard';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
@@ -18,6 +18,9 @@ interface Props {
   onAddTask: (columnId: number) => void;
   onDrop: (taskId: number, newColumnId: number, toIndex: number) => void;
   onDeleteColumn: (columnId: number) => void;
+  onRename: (columnId: number, name: string) => void;
+  onClear: (columnId: number) => void;
+  onInlineEditTask: (taskId: number, newTitle: string) => void;
   onColDragStart: (e: React.DragEvent, columnId: number, height: number) => void;
   onColDragEnd: () => void;
   isDraggingThis: boolean;
@@ -33,16 +36,36 @@ interface Props {
   onBulkDragEnd: () => void;
 }
 
-export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask, onBulkDrop, selectionMode, onToggleSelectionMode, bulkDragSourceId, onBulkDragStart, onBulkDragEnd }: Props) {
+export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate, onAddTask, onDrop, onDeleteColumn, onRename, onClear, onInlineEditTask, onColDragStart, onColDragEnd, isDraggingThis, isAnyColDragging, onColorChange, selectedIds, onSelectTask, onBulkDrop, selectionMode, onToggleSelectionMode, bulkDragSourceId, onBulkDragStart, onBulkDragEnd }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const lastDropIndexRef = useRef<number | null>(null);
   const [showDeleteColumnModal, setShowDeleteColumnModal] = useState(false);
+  const [showClearModal, setShowClearModal] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editingName, setEditingName] = useState('');
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const columnRef = useRef<HTMLDivElement>(null);
   const colorInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSort = (key: 'pri' | 'due') => {
-    setSortKey((prev) => (prev === key ? null : key));
+  useEffect(() => {
+    if (isEditingName) nameInputRef.current?.select();
+  }, [isEditingName]);
+
+  const handleNameDoubleClick = () => {
+    setEditingName(column.name);
+    setIsEditingName(true);
+  };
+
+  const commitName = () => {
+    const trimmed = editingName.trim();
+    if (trimmed && trimmed !== column.name) onRename(column.id, trimmed);
+    setIsEditingName(false);
+  };
+
+  const handleNameKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') commitName();
+    if (e.key === 'Escape') setIsEditingName(false);
   };
 
   const sortedTasks = [...tasks].sort((a, b) => {
@@ -103,6 +126,8 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
     ? `「${column.name}」を削除します。このリストのタスク ${tasks.length} 件も一緒に削除されます。よろしいですか？`
     : undefined;
 
+  const isSelectActive = selectionMode || selectedIds.length > 0;
+
   return (
     <>
     <div
@@ -112,7 +137,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
       onDragLeave={handleColumnDragLeave}
       onDrop={handleColumnDrop}
     >
-      {/* アクセントカラーバー（クリックでカラーピッカー）(D-03) */}
+      {/* アクセントカラーバー（クリックでカラーピッカー） */}
       <div
         className={styles.colorBar}
         style={{ background: column.accentColor ?? `var(--col-accent-${colIndex % 6})` }}
@@ -128,6 +153,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         />
       </div>
 
+      {/* 1行目：⠿ カラム名 件数 … ✕ */}
       <div className={styles.header}>
         <div
           className={styles.dragHandle}
@@ -154,15 +180,25 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         >
           ⠿
         </div>
-        <h2 className={styles.title}>{column.name}</h2>
+        {isEditingName ? (
+          <input
+            ref={nameInputRef}
+            className={styles.titleInput}
+            value={editingName}
+            onChange={(e) => setEditingName(e.target.value)}
+            onBlur={commitName}
+            onKeyDown={handleNameKeyDown}
+          />
+        ) : (
+          <h2
+            className={styles.title}
+            onDoubleClick={handleNameDoubleClick}
+            title="ダブルクリックで名前を編集"
+          >
+            {column.name}
+          </h2>
+        )}
         <span className={styles.count}>{tasks.length}</span>
-        <button
-          className={styles.addTaskBtn}
-          onClick={() => onAddTask(column.id)}
-          title={`${column.name}にタスクを追加`}
-        >
-          📝
-        </button>
         <button
           className={styles.deleteColumnBtn}
           onClick={() => setShowDeleteColumnModal(true)}
@@ -172,26 +208,42 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         </button>
       </div>
 
-      <div className={styles.sortRow}>
-        <button
-          className={`${styles.sortBtn} ${sortKey === 'pri' ? styles.sortBtnActive : ''}`}
-          onClick={() => handleSort('pri')}
-        >
-          優先度順
-        </button>
-        <button
-          className={`${styles.sortBtn} ${sortKey === 'due' ? styles.sortBtnActive : ''}`}
-          onClick={() => handleSort('due')}
-        >
-          期限順
-        </button>
-        <button
-          className={`${styles.selectModeBtn} ${selectionMode ? styles.selectModeBtnActive : ''}`}
-          onClick={onToggleSelectionMode}
-          title={selectionMode ? '選択モードを終了' : 'タップで選択モードに切り替え'}
-        >
-          {selectionMode ? '✓ 選択中' : '選択'}
-        </button>
+      {/* 2行目：○選択 ＋追加 … ソート▼ 🗑️ */}
+      <div className={styles.actionRow}>
+        <div className={styles.actionLeft}>
+          <button
+            className={`${styles.selectModeBtn} ${isSelectActive ? styles.selectModeBtnActive : ''}`}
+            onClick={onToggleSelectionMode}
+            title={isSelectActive ? '選択解除' : '選択'}
+          />
+          <button
+            className={styles.addTaskBtn}
+            onClick={() => onAddTask(column.id)}
+            title={`${column.name}にタスクを追加`}
+          >
+            +
+          </button>
+        </div>
+        <div className={styles.actionRight}>
+          <select
+            className={styles.sortSelect}
+            value={sortKey ?? ''}
+            onChange={(e) => setSortKey((e.target.value as SortKey) || null)}
+          >
+            <option value="">作成順</option>
+            <option value="due">期限順</option>
+            <option value="pri">優先度順</option>
+          </select>
+          {tasks.length > 0 && (
+            <button
+              className={styles.clearColumnBtn}
+              onClick={() => setShowClearModal(true)}
+              title={`${column.name}のタスクをすべて削除`}
+            >
+              🗑️
+            </button>
+          )}
+        </div>
       </div>
 
       <div className={styles.cards}>
@@ -205,7 +257,7 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
             />
             {sortedTasks.map((task, i) => (
               <>
-                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} isSelected={selectedIds.includes(task.id)} isSelectionMode={selectionMode || selectedIds.length > 0} selectionMode={selectionMode} onSelect={onSelectTask} selectedCount={selectedIds.length} bulkDragSourceId={bulkDragSourceId} onBulkDragStart={onBulkDragStart} onBulkDragEnd={onBulkDragEnd} />
+                <TaskCard key={task.id} task={task} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} isSelected={selectedIds.includes(task.id)} isSelectionMode={selectionMode || selectedIds.length > 0} selectionMode={selectionMode} onSelect={onSelectTask} selectedCount={selectedIds.length} bulkDragSourceId={bulkDragSourceId} onBulkDragStart={onBulkDragStart} onBulkDragEnd={onBulkDragEnd} onInlineEdit={onInlineEditTask} />
                 <div
                   key={`zone-${task.id}`}
                   className={`${styles.dropZone} ${dropIndex === i + 1 ? styles.dropZoneActive : ''}`}
@@ -224,6 +276,14 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
         message={deleteMessage}
         onConfirm={() => { setShowDeleteColumnModal(false); onDeleteColumn(column.id); }}
         onCancel={() => setShowDeleteColumnModal(false)}
+      />
+    )}
+    {showClearModal && (
+      <DeleteConfirmModal
+        taskTitle={column.name}
+        message={`「${column.name}」のタスク ${tasks.length} 件をすべて削除します。よろしいですか？`}
+        onConfirm={() => { setShowClearModal(false); onClear(column.id); }}
+        onCancel={() => setShowClearModal(false)}
       />
     )}
     </>

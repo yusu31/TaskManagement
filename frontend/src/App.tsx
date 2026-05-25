@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import type { Task, Column, FilterState } from './types/task';
 import { LABEL_COLORS } from './types/task';
 import { fetchTasks, updateTask, deleteTask, createTask, reorderTasks } from './api/taskApi';
-import { fetchColumns, createColumn, archiveColumn, reorderColumns, fetchArchivedColumns, updateColumnColor } from './api/columnApi';
+import { fetchColumns, createColumn, archiveColumn, reorderColumns, fetchArchivedColumns, updateColumnColor, renameColumn, clearColumnTasks } from './api/columnApi';
 import { LabelColorContext } from './context/LabelColorContext';
 import { SearchBar } from './components/SearchBar';
 import { Board } from './components/Board';
@@ -432,11 +432,50 @@ function App() {
     }
   }, [selectedIds, allTasks, refresh]);
 
-  // ===== カラムカラー変更 (D-03) =====
+  // ===== カラムカラー変更 =====
   const handleColumnColorChange = useCallback(async (columnId: number, color: string) => {
     setColumns((prev) => prev.map((c) => c.id === columnId ? { ...c, accentColor: color } : c));
     try {
       await updateColumnColor(columnId, color);
+    } catch {
+      refresh();
+    }
+  }, [refresh]);
+
+  // ===== カードタイトルのインライン編集 =====
+  const handleInlineEditTask = useCallback(async (taskId: number, newTitle: string) => {
+    const task = allTasks.find((t) => t.id === taskId);
+    if (!task) return;
+    setAllTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, title: newTitle } : t));
+    try {
+      await updateTask(taskId, {
+        title: newTitle,
+        description: task.description ?? undefined,
+        priority: task.priority,
+        columnId: task.columnId,
+        dueDate: task.dueDate ?? undefined,
+        labels: task.labels,
+      });
+    } catch {
+      refresh();
+    }
+  }, [allTasks, refresh]);
+
+  // ===== カラム名変更 =====
+  const handleRenameColumn = useCallback(async (columnId: number, name: string) => {
+    setColumns((prev) => prev.map((c) => c.id === columnId ? { ...c, name } : c));
+    try {
+      await renameColumn(columnId, name);
+    } catch {
+      refresh();
+    }
+  }, [refresh]);
+
+  // ===== カラム内タスク一括削除 =====
+  const handleClearColumn = useCallback(async (columnId: number) => {
+    setAllTasks((prev) => prev.filter((t) => t.columnId !== columnId));
+    try {
+      await clearColumnTasks(columnId);
     } catch {
       refresh();
     }
@@ -571,6 +610,9 @@ function App() {
         onDeleteColumn={handleDeleteColumn}
         onColumnReorder={handleColumnReorder}
         onColumnColorChange={handleColumnColorChange}
+        onRenameColumn={handleRenameColumn}
+        onClearColumn={handleClearColumn}
+        onInlineEditTask={handleInlineEditTask}
         selectedIds={selectedIds}
         onSelectTask={handleSelectTask}
         onBulkDrop={handleBulkMove}

@@ -46,6 +46,20 @@ export async function restoreColumn(id: number): Promise<void> {
   if (!res.ok) throw new Error(`API error: ${res.status}`);
 }
 
+export async function renameColumn(id: number, name: string): Promise<void> {
+  const res = await fetch(`/api/columns/${id}/name`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+}
+
+export async function clearColumnTasks(id: number): Promise<void> {
+  const res = await fetch(`/api/columns/${id}/tasks`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+}
+
 export async function updateColumnColor(id: number, color: string | null): Promise<void> {
   const res = await fetch(`/api/columns/${id}/color`, {
     method: 'PATCH',

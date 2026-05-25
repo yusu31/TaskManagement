@@ -11,7 +11,6 @@
   transition: box-shadow 0.2s, border-color 0.2s;
 }
 
-/* ドラッグ中のカードが上に乗っているとき */
 .columnDragOver {
   box-shadow: 0 4px 0 #a78bfa, 0 6px 24px rgba(167, 139, 250, 0.3);
   border-color: #a78bfa;
@@ -38,33 +37,15 @@
   pointer-events: none;
 }
 
-/* ヘッダー（タイトル・件数・追加ボタン） */
+/* ===== 1行目：⠿ カラム名 件数 … ✕ ===== */
 .header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 11px 11px 7px;
+  gap: 5px;
+  padding: 10px 11px 6px;
   border-bottom: 1.5px solid var(--col-border, #e8e2ff);
 }
 
-.title {
-  font-size: 0.92rem;
-  font-weight: 800;
-  margin: 0;
-  flex: 1;
-  color: var(--text-primary, #3d3557);
-}
-
-.count {
-  font-size: 0.68rem;
-  font-weight: 700;
-  background: var(--app-bg, #f0ecff);
-  color: #7c63d6;
-  padding: 2px 7px;
-  border-radius: 99px;
-}
-
-/* ⠿ ドラッグハンドル */
 .dragHandle {
   cursor: grab;
   color: #c4b5fd;
@@ -76,37 +57,44 @@
   user-select: none;
 }
 
-.dragHandle:hover {
-  background: #ede9fe;
-  color: #7c3aed;
+.dragHandle:hover { background: #ede9fe; color: #7c3aed; }
+.dragHandle:active { cursor: grabbing; }
+
+.title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  color: var(--text-primary, #3d3557);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.dragHandle:active {
-  cursor: grabbing;
+.titleInput {
+  font-size: 0.92rem;
+  font-weight: 800;
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid #a78bfa;
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: var(--col-bg, #f5f0ff);
+  color: var(--text-primary, #3d3557);
+  outline: none;
 }
 
-/* ✏️ タスク追加ボタン */
-.addTaskBtn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.9rem;
-  color: #c4b5fd;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s, color 0.15s;
+.count {
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--app-bg, #f0ecff);
+  color: #7c63d6;
+  padding: 2px 7px;
+  border-radius: 99px;
   flex-shrink: 0;
 }
 
-.addTaskBtn:hover {
-  background: #ede9fe;
-}
-
-/* ✕ カラム削除ボタン */
 .deleteColumnBtn {
   background: none;
   border: none;
@@ -124,12 +112,137 @@
   flex-shrink: 0;
 }
 
-.deleteColumnBtn:hover {
-  background: #fee2e2;
-  color: #ef4444;
+.deleteColumnBtn:hover { background: #fee2e2; color: #ef4444; }
+
+/* ===== 2行目：○選択 ＋追加 … ソート▼ 🗑️ ===== */
+.actionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 9px 5px;
+  border-bottom: 1.5px solid var(--col-border, #e8e2ff);
+  background: var(--app-bg, #f8f5ff);
 }
 
-/* ドラッグ中のカラム：幅を畳んで隣のカラムをずらす */
+.actionLeft {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.actionRight {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* □ 選択トグル（CSSチェックボックス） */
+.selectModeBtn {
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid #c4b5fd;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  flex-shrink: 0;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.selectModeBtn:hover {
+  border-color: #7c3aed;
+}
+
+.selectModeBtn::after {
+  content: '';
+  position: absolute;
+  display: none;
+  left: 3.5px;
+  top: 1px;
+  width: 4px;
+  height: 7px;
+  border: 1.5px solid #fff;
+  border-top: none;
+  border-left: none;
+  transform: rotate(45deg);
+}
+
+.selectModeBtnActive {
+  background: #7c3aed;
+  border-color: #7c3aed;
+}
+
+.selectModeBtnActive::after {
+  display: block;
+}
+
+/* + タスク追加ボタン（細め） */
+.addTaskBtn {
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1;
+  border: none;
+  background: transparent;
+  color: #c4b5fd;
+  cursor: pointer;
+  padding: 1px 5px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.12s;
+  flex-shrink: 0;
+}
+
+.addTaskBtn:hover {
+  color: #7c3aed;
+  background: #ede9fe;
+}
+
+/* ソートドロップダウン */
+.sortSelect {
+  font-size: 0.67rem;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 4px 22px 4px 10px;
+  border: none;
+  border-radius: 99px;
+  background: #ede9fe;
+  color: #7c63d6;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%237c63d6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  transition: background-color 0.15s, box-shadow 0.15s;
+  box-shadow: 0 1px 0 #d8d0f5;
+}
+
+.sortSelect:hover { background-color: #ddd6fe; }
+.sortSelect:focus { background-color: #ddd6fe; box-shadow: 0 0 0 2px #a78bfa; }
+
+/* 🗑️ 一括削除ボタン（丸なし） */
+.clearColumnBtn {
+  font-size: 0.85rem;
+  line-height: 1;
+  border: none;
+  background: transparent;
+  color: #c4b5fd;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 5px;
+  transition: color 0.15s, background 0.12s;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.clearColumnBtn:hover {
+  color: #ef4444;
+  background: #fee2e2;
+  opacity: 1;
+}
+
+/* ドラッグ中のカラム */
 .columnDragging {
   width: 0;
   min-width: 0;
@@ -139,64 +252,6 @@
   padding: 0;
   opacity: 0;
   transition: width 0.12s ease, min-width 0.12s ease;
-}
-
-/* ソート行 */
-.sortRow {
-  display: flex;
-  gap: 4px;
-  padding: 8px 11px 1px;
-}
-
-.sortBtn {
-  font-size: 0.66rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border: none;
-  border-radius: 99px;
-  cursor: pointer;
-  background: var(--app-bg);
-  color: var(--text-muted);
-  font-family: inherit;
-  box-shadow: 0 2px 0 var(--col-shadow);
-  transition: background 0.12s, color 0.12s, transform 0.1s, box-shadow 0.1s;
-}
-
-.sortBtn:active {
-  transform: translateY(2px);
-  box-shadow: none;
-}
-
-.sortBtnActive {
-  background: var(--text-muted);
-  color: #fff;
-  box-shadow: 0 2px 0 var(--text-primary);
-}
-
-.selectModeBtn {
-  font-size: 0.66rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border: none;
-  border-radius: 99px;
-  cursor: pointer;
-  background: var(--app-bg);
-  color: var(--text-muted);
-  font-family: inherit;
-  box-shadow: 0 2px 0 var(--col-shadow);
-  transition: background 0.12s, color 0.12s, transform 0.1s, box-shadow 0.1s;
-  margin-left: auto;
-}
-
-.selectModeBtn:active {
-  transform: translateY(2px);
-  box-shadow: none;
-}
-
-.selectModeBtnActive {
-  background: #7c3aed;
-  color: #fff;
-  box-shadow: 0 2px 0 #5b21b6;
 }
 
 /* カードリスト */
@@ -216,20 +271,16 @@
 }
 
 @media (max-width: 640px) {
-  .column {
-    min-width: 240px;
-    width: 255px;
-  }
+  .column { min-width: 240px; width: 255px; }
 }
 
-/* ドロップゾーン（カードとカードの間に表示されるライン） */
+/* ドロップゾーン */
 .dropZone {
   height: 4px;
   border-radius: 99px;
   transition: height 0.12s, background 0.12s;
 }
 
-/* ドラッグ中に上に乗ったとき：青紫のラインを表示 */
 .dropZoneActive {
   height: 4px;
   background: #7c3aed;
