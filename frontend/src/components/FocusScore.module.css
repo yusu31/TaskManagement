@@ -1,0 +1,182 @@
+.widget {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--col-shadow, #d8d0f5);
+  background: #ffffff;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+  user-select: none;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.widget:hover {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+}
+
+/* ===== アイコン ===== */
+.icon {
+  font-size: 1.3rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* ===== メインエリア ===== */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted, #7c6fa5);
+  white-space: nowrap;
+}
+
+.city {
+  font-size: 0.6rem;
+  color: var(--text-muted, #7c6fa5);
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.locationBtn {
+  font-size: 0.6rem;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1.5px solid #c4b5fd;
+  background: var(--app-bg, #f0ecff);
+  color: #7c3aed;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, opacity 0.12s;
+  flex-shrink: 0;
+}
+
+.locationBtn:hover {
+  background: #ede9fe;
+}
+
+.locationBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ===== プログレスバー ===== */
+.barWrap {
+  height: 5px;
+  background: var(--app-bg, #f0ecff);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.8s ease-out;
+}
+
+.great  .bar { background: #10b981; }
+.good   .bar { background: #84cc16; }
+.normal .bar { background: #f59e0b; }
+.low    .bar { background: #f97316; }
+.bad    .bar { background: #60a5fa; }
+
+/* ===== スコア数値 ===== */
+.scoreWrap {
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.score {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-primary, #3d3557);
+}
+
+.pct {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted, #7c6fa5);
+}
+
+/* ===== レベルラベル ===== */
+.levelLabel {
+  font-size: 0.65rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-muted, #7c6fa5);
+}
+
+/* ===== 展開時の詳細 ===== */
+.detail {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  background: var(--col-bg, #ffffff);
+  border: 1.5px solid var(--col-border, #e8e2ff);
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  min-width: 220px;
+}
+
+.detailDesc {
+  font-size: 0.75rem;
+  color: var(--text-primary, #3d3557);
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.metrics {
+  display: flex;
+  gap: 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted, #7c6fa5);
+}
+
+.permissionNote {
+  margin: 8px 0 0;
+  font-size: 0.68rem;
+  color: #f97316;
+  line-height: 1.5;
+}
+
+/* ===== ローディング ===== */
+.loadingDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c4b5fd;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.loadingText {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50%       { opacity: 1;   transform: scale(1.1); }
+}

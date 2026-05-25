@@ -12,6 +12,7 @@ import { LabelManageModal } from './components/LabelManageModal';
 import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { StatsPanel } from './components/StatsPanel';
+import { FocusScore } from './components/FocusScore';
 import styles from './App.module.css';
 
 type ThemeKey =
@@ -445,6 +446,8 @@ function App() {
     <div className={styles.app}>
       <header className={styles.header}>
         <h1 className={styles.logo}>TaskBoard</h1>
+        <span className={styles.headerSpacer} />
+        <FocusScore />
       </header>
 
       <SearchBar
