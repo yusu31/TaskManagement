@@ -215,15 +215,13 @@ export function Column({ column, colIndex, tasks, onEdit, onDelete, onDuplicate,
             className={`${styles.selectModeBtn} ${isSelectActive ? styles.selectModeBtnActive : ''}`}
             onClick={onToggleSelectionMode}
             title={isSelectActive ? '選択解除' : '選択'}
-          >
-            {isSelectActive ? '✓' : '✓'}
-          </button>
+          />
           <button
             className={styles.addTaskBtn}
             onClick={() => onAddTask(column.id)}
             title={`${column.name}にタスクを追加`}
           >
-            ➕
+            +
           </button>
         </div>
         <div className={styles.actionRight}>
