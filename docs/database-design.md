@@ -17,6 +17,7 @@
 |-----------|------|--------|---------|
 | 1.0 | 2026-05-11 | yusu | 初版作成（columns/cards 構成） |
 | 2.0 | 2026-05-18 | yusu | 実装に合わせて tasks/task_labels 構成に更新 |
+| 3.0 | 2026-05-25 | yusu | board_columns テーブル追加・status→column_id・position を正式稼働に更新 |
 
 ---
 
@@ -26,11 +27,9 @@
 
 | テーブル | 日本語名 | 説明 |
 |----------|----------|------|
-| tasks | タスク | カード1枚のデータ。カラム（列）は `status` フィールドで区別する |
+| board_columns | カラム | ボードの列（リスト）。名前・表示順・アーカイブ状態を持つ |
+| tasks | タスク | カード1枚のデータ。どのカラムに属するかを `column_id` で管理する |
 | task_labels | タスクラベル | 1つのタスクに複数のラベル文字列を紐付ける |
-
-> カラム（列）は「未着手 / 進行中 / 完了」の3種を固定で持ち、`tasks.status` で管理する。
-> 将来的に動的なカラム追加が必要になった場合は `columns` テーブルの追加を検討する。
 
 ---
 
@@ -38,13 +37,22 @@
 
 ```mermaid
 erDiagram
+    board_columns {
+        bigint      id          PK  "自動採番"
+        varchar     name            "カラム名（必須）"
+        integer     position        "表示順"
+        varchar     accent_color    "ヘッダー色（任意）"
+        timestamp   archived_at     "アーカイブ日時（NULL = 有効）"
+        timestamp   created_at      "作成日時"
+    }
+
     tasks {
         bigint      id          PK  "自動採番（1, 2, 3...）"
+        bigint      column_id   FK  "所属カラム（board_columns.id）"
         varchar     title           "タスク名（必須・255文字以内）"
         text        description     "説明文（任意）"
         varchar     priority        "優先度: HIGH / MEDIUM / LOW（デフォルト MEDIUM）"
-        varchar     status          "進捗: TODO / IN_PROGRESS / DONE（デフォルト TODO）"
-        integer     position        "カラム内の表示順（将来用・現在は未使用）"
+        integer     position        "カラム内の表示順"
         date        due_date        "期限日（任意）"
         timestamp   created_at      "作成日時（INSERT時に自動設定）"
         timestamp   updated_at      "更新日時（UPDATE時に自動更新）"
@@ -55,6 +63,7 @@ erDiagram
         varchar label           "ラベル文字列（例: 重要）"
     }
 
+    board_columns ||--o{ tasks : "1つのカラムに複数のタスクが属する"
     tasks ||--o{ task_labels : "1つのタスクに複数のラベルを付けられる"
 ```
 
@@ -62,19 +71,30 @@ erDiagram
 
 ## 3. テーブル詳細
 
+### board_columns（カラム）
+
+| カラム名 | 型 | 必須 | デフォルト | 説明 |
+|----------|----|------|-----------|------|
+| id | BIGSERIAL | ✓ | 自動採番 | 主キー |
+| name | VARCHAR(255) | ✓ | — | カラム名 |
+| position | INTEGER | | NULL | ボード上の表示順 |
+| accent_color | VARCHAR | | NULL | ヘッダー部分の色（任意） |
+| archived_at | TIMESTAMP | | NULL | アーカイブ日時（NULL = 表示中） |
+| created_at | TIMESTAMP | | 自動設定 | 作成日時 |
+
 ### tasks（タスク）
 
 | カラム名 | 型 | 必須 | デフォルト | 説明 |
 |----------|----|------|-----------|------|
 | id | BIGSERIAL | ✓ | 自動採番 | 主キー |
+| column_id | BIGINT | | NULL | 所属カラム（board_columns.id） |
 | title | VARCHAR(255) | ✓ | — | タスク名 |
 | description | TEXT | | NULL | 説明文 |
 | priority | VARCHAR | | MEDIUM | 優先度（HIGH / MEDIUM / LOW） |
-| status | VARCHAR | | TODO | 進捗状況（TODO / IN_PROGRESS / DONE） |
-| position | INTEGER | | NULL | カラム内の表示順（将来用） |
+| position | INTEGER | | NULL | カラム内の表示順 |
 | due_date | DATE | | NULL | 期限日 |
-| created_at | TIMESTAMP | ✓ | 自動設定 | 作成日時（`@PrePersist` で設定） |
-| updated_at | TIMESTAMP | ✓ | 自動更新 | 更新日時（`@PreUpdate` で更新） |
+| created_at | TIMESTAMP | | 自動設定 | 作成日時（`@PrePersist` で設定） |
+| updated_at | TIMESTAMP | | 自動更新 | 更新日時（`@PreUpdate` で更新） |
 
 > **BIGSERIAL とは？** PostgreSQL がレコードを追加するたびに自動で 1, 2, 3... と番号を振ってくれる型。Java側では `Long` 型として扱う。
 
@@ -94,6 +114,8 @@ erDiagram
 
 | テーブル | 制約 | 内容 |
 |----------|------|------|
+| board_columns | PRIMARY KEY | id |
+| board_columns | NOT NULL | name |
 | tasks | PRIMARY KEY | id |
 | tasks | NOT NULL | title |
 | task_labels | FOREIGN KEY | task_id → tasks(id)、タスク削除時にラベルも連動削除 |
@@ -116,11 +138,25 @@ localStorage["taskboard_label_colors"] = { "重要": 0, "スクール": 2 }
 
 詳細は [design.md - 4. APIエンドポイント設計](./design.md) を参照。
 
+### タスク
+
 | メソッド | エンドポイント | 処理 |
 |----------|----------------|------|
 | GET | `/api/tasks` | タスク一覧を取得 |
 | GET | `/api/tasks/{id}` | 指定IDのタスクを取得 |
-| GET | `/api/tasks/search?q=&status=&priority=` | 条件でタスクを絞り込み |
+| GET | `/api/tasks/search?q=&priority=` | 条件でタスクを絞り込み |
 | POST | `/api/tasks` | タスクを新規作成（201 Created） |
 | PUT | `/api/tasks/{id}` | タスクを更新（200 OK） |
+| PUT | `/api/tasks/reorder` | カラム内のタスク表示順を一括更新（204 No Content） |
 | DELETE | `/api/tasks/{id}` | タスクを削除（204 No Content） |
+
+### カラム
+
+| メソッド | エンドポイント | 処理 |
+|----------|----------------|------|
+| GET | `/api/columns` | カラム一覧を取得（アーカイブ除く） |
+| GET | `/api/columns/archived` | アーカイブ済みカラム一覧を取得 |
+| POST | `/api/columns` | カラムを新規作成（201 Created） |
+| PUT | `/api/columns/reorder` | カラムの表示順を一括更新（204 No Content） |
+| POST | `/api/columns/{id}/archive` | カラムをアーカイブ（204 No Content） |
+| POST | `/api/columns/{id}/restore` | カラムをアーカイブから復元（204 No Content） |

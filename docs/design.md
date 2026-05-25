@@ -69,27 +69,34 @@ flowchart LR
 
 ### 概要
 
-> **現在の実装**（Phase 1〜3の一部が完了した状態）
+> **現在の実装**（Spring Boot + JPA による自動生成）
 
 | テーブル | 日本語名 | 説明 |
 |----------|----------|------|
-| tasks | タスク | カード1枚分のデータ。カラムは `status` フィールドで区別する |
+| board_columns | カラム | ボードの列（リスト）。名前・表示順・アーカイブ状態を持つ |
+| tasks | タスク | カード1枚分のデータ。どのカラムに属するかを `column_id` で管理する |
 | task_labels | タスクラベル | 1つのタスクに複数のラベル文字列を紐付ける（@ElementCollection） |
-
-> カラム（列）は固定3種（未着手 / 進行中 / 完了）として `tasks.status` で管理する。
-> 将来的に動的カラムを実装する場合は `columns` テーブルを追加予定。
 
 ### ER図
 
 ```mermaid
 erDiagram
+    board_columns {
+        bigint      id          PK  "自動採番"
+        varchar     name            "カラム名（必須）"
+        integer     position        "表示順"
+        varchar     accent_color    "ヘッダー色（任意）"
+        timestamp   archived_at     "アーカイブ日時（NULL = 有効）"
+        timestamp   created_at      "作成日時"
+    }
+
     tasks {
         bigint      id          PK  "自動採番"
+        bigint      column_id   FK  "所属カラム（board_columns.id）"
         varchar     title           "タスク名（必須）"
         text        description     "説明文（任意）"
         varchar     priority        "優先度: HIGH / MEDIUM / LOW"
-        varchar     status          "進捗: TODO / IN_PROGRESS / DONE"
-        integer     position        "カラム内の表示順（未使用・将来用）"
+        integer     position        "カラム内の表示順"
         date        due_date        "期限日（任意）"
         timestamp   created_at      "作成日時（自動設定）"
         timestamp   updated_at      "更新日時（自動更新）"
@@ -100,6 +107,7 @@ erDiagram
         varchar label           "ラベル文字列（例: 重要）"
     }
 
+    board_columns ||--o{ tasks : "1つのカラムに複数のタスクが属する"
     tasks ||--o{ task_labels : "1つのタスクに複数のラベルを付けられる"
 ```
 
@@ -132,10 +140,22 @@ erDiagram
 |----------|----------------|------|
 | GET | `/api/tasks` | タスク一覧を取得 |
 | GET | `/api/tasks/{id}` | 指定IDのタスクを取得 |
-| GET | `/api/tasks/search?q=&status=&priority=` | 条件でタスクを絞り込み |
+| GET | `/api/tasks/search?q=&priority=` | 条件でタスクを絞り込み |
 | POST | `/api/tasks` | タスクを新規作成（201 Created） |
 | PUT | `/api/tasks/{id}` | タスクを更新（200 OK） |
+| PUT | `/api/tasks/reorder` | カラム内のタスク表示順を一括更新（204 No Content） |
 | DELETE | `/api/tasks/{id}` | タスクを削除（204 No Content） |
+
+### カラム
+
+| メソッド | エンドポイント | 処理 |
+|----------|----------------|------|
+| GET | `/api/columns` | カラム一覧を取得（アーカイブ除く） |
+| GET | `/api/columns/archived` | アーカイブ済みカラム一覧を取得 |
+| POST | `/api/columns` | カラムを新規作成（201 Created） |
+| PUT | `/api/columns/reorder` | カラムの表示順を一括更新（204 No Content） |
+| POST | `/api/columns/{id}/archive` | カラムをアーカイブ（204 No Content） |
+| POST | `/api/columns/{id}/restore` | カラムをアーカイブから復元（204 No Content） |
 
 ### レスポンス例（GET /api/tasks）
 
@@ -143,11 +163,11 @@ erDiagram
 [
   {
     "id": 1,
+    "columnId": 1,
     "title": "スクールの課題を終わらせる",
     "description": "第5回課題の提出",
     "priority": "HIGH",
-    "status": "TODO",
-    "position": null,
+    "position": 1,
     "dueDate": "2026-05-31",
     "labels": ["重要", "スクール"],
     "createdAt": "2026-05-18T10:00:00",
@@ -160,10 +180,10 @@ erDiagram
 
 ```json
 {
+  "columnId": 1,
   "title": "買い物する",
   "description": null,
   "priority": "LOW",
-  "status": "TODO",
   "dueDate": null,
   "labels": ["日用品"]
 }
@@ -186,7 +206,7 @@ erDiagram
 |----------|------|------|
 | フロントエンド | React 19 + Vite + TypeScript | 画面の描画 |
 | バックエンド | Java 21 + Spring Boot 3 | REST APIサーバー |
-| データベース | PostgreSQL 16 | データの永続化 |
+| データベース | PostgreSQL 17 | データの永続化 |
 | ORM | Spring Data JPA (Hibernate) | JavaからDBを操作する |
 | コンテナ | Docker / docker-compose | DB環境の再現 |
 | バージョン管理 | Git / GitHub | コード管理 |
