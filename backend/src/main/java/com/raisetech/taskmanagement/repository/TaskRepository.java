@@ -11,6 +11,12 @@ import java.util.List;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
 
+    @Query("SELECT t FROM Task t ORDER BY t.columnId ASC, t.position ASC NULLS LAST, t.id DESC")
+    List<Task> findAllOrdered();
+
+    @Query("SELECT COALESCE(MAX(t.position), 0) FROM Task t WHERE t.columnId = :columnId")
+    int findMaxPositionByColumnId(@Param("columnId") Long columnId);
+
     @Query("""
             SELECT t FROM Task t
             WHERE (:q IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%', :q, '%'))
