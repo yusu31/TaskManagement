@@ -4,10 +4,10 @@
   gap: 10px;
   padding: 6px 14px 6px 12px;
   border-radius: 10px;
-  border: 1.5px solid #e8e2ff;
+  border: 1.5px solid var(--col-shadow, #d8d0f5);
   background: #ffffff;
   cursor: pointer;
-  transition: box-shadow 0.15s, border-color 0.15s;
+  transition: box-shadow 0.15s;
   user-select: none;
   position: relative;
   flex-shrink: 0;
@@ -16,13 +16,6 @@
 .widget:hover {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
 }
-
-/* ===== レベル別ボーダーカラー（紫系統） ===== */
-.great  { border-color: #7c3aed; }
-.good   { border-color: #8b5cf6; }
-.normal { border-color: #a78bfa; }
-.low    { border-color: #c4b5fd; }
-.bad    { border-color: #e8e2ff; }
 
 /* ===== アイコン ===== */
 .icon {
