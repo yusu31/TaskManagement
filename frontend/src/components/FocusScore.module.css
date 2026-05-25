@@ -2,27 +2,27 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px 7px 12px;
-  border-radius: 12px;
-  border: 1.5px solid var(--col-border, #e8e2ff);
-  background: var(--col-bg, #ffffff);
+  padding: 6px 14px 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
   cursor: pointer;
-  transition: box-shadow 0.15s, border-color 0.15s;
+  transition: box-shadow 0.15s, background 0.15s;
   user-select: none;
   position: relative;
   flex-shrink: 0;
 }
 
 .widget:hover {
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.12);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 /* ===== レベル別ボーダーカラー ===== */
-.great  { border-color: #6ee7b7; }
-.good   { border-color: #a3e635; }
-.normal { border-color: #fde68a; }
-.low    { border-color: #fbbf24; }
-.bad    { border-color: #93c5fd; }
+.great  { border-color: rgba(110, 231, 183, 0.5); }
+.good   { border-color: rgba(163, 230, 53,  0.5); }
+.normal { border-color: rgba(253, 230, 138, 0.5); }
+.low    { border-color: rgba(251, 191, 36,  0.5); }
+.bad    { border-color: rgba(147, 197, 253, 0.5); }
 
 /* ===== アイコン ===== */
 .icon {
@@ -48,14 +48,13 @@
 .label {
   font-size: 0.65rem;
   font-weight: 700;
-  color: var(--text-muted, #7c6fa5);
+  color: rgba(255, 255, 255, 0.85);
   white-space: nowrap;
 }
 
 .city {
   font-size: 0.6rem;
-  color: var(--text-muted, #7c6fa5);
-  opacity: 0.75;
+  color: rgba(255, 255, 255, 0.65);
   white-space: nowrap;
 }
 
@@ -115,13 +114,13 @@
   font-size: 1.45rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--text-primary, #3d3557);
+  color: #ffffff;
 }
 
 .pct {
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--text-muted, #7c6fa5);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 /* ===== レベルラベル ===== */
@@ -129,7 +128,7 @@
   font-size: 0.65rem;
   font-weight: 700;
   white-space: nowrap;
-  color: var(--text-muted, #7c6fa5);
+  color: rgba(255, 255, 255, 0.75);
 }
 
 /* ===== 展開時の詳細 ===== */
@@ -180,7 +179,7 @@
 
 .loadingText {
   font-size: 0.7rem;
-  color: var(--text-muted, #7c6fa5);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 @keyframes pulse {

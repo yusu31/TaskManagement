@@ -446,6 +446,8 @@ function App() {
     <div className={styles.app}>
       <header className={styles.header}>
         <h1 className={styles.logo}>TaskBoard</h1>
+        <span className={styles.headerSpacer} />
+        <FocusScore />
       </header>
 
       <SearchBar
@@ -537,10 +539,7 @@ function App() {
         }
       />
 
-      <div className={styles.subBar}>
-        <StatsPanel tasks={allTasks} columns={columns} />
-        <FocusScore />
-      </div>
+      <StatsPanel tasks={allTasks} columns={columns} />
 
       {/* 一括操作バー（1件以上選択時に表示） */}
       {selectedIds.length > 0 && (
