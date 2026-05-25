@@ -193,30 +193,27 @@ function App() {
       if (!task) return;
 
       const isSameColumn = task.columnId === newColumnId;
-      let newOrder: Task[] = [];
+      const without = allTasks.filter((t) => t.id !== taskId);
+      const targetCol = without.filter((t) => t.columnId === newColumnId);
+      const sourceCol = without.filter((t) => t.columnId === task.columnId);
+      const others    = without.filter((t) => t.columnId !== newColumnId && t.columnId !== task.columnId);
 
-      setAllTasks((prev) => {
-        const without = prev.filter((t) => t.id !== taskId);
-        const targetCol = without.filter((t) => t.columnId === newColumnId);
-        const others    = without.filter((t) => t.columnId !== newColumnId);
+      let insertIndex = toIndex;
+      if (isSameColumn) {
+        const origIdx = allTasks
+          .filter((t) => t.columnId === newColumnId)
+          .findIndex((t) => t.id === taskId);
+        if (origIdx < toIndex) insertIndex = toIndex - 1;
+      }
+      insertIndex = Math.max(0, Math.min(insertIndex, targetCol.length));
 
-        let insertIndex = toIndex;
-        if (isSameColumn) {
-          const origIdx = prev
-            .filter((t) => t.columnId === newColumnId)
-            .findIndex((t) => t.id === taskId);
-          if (origIdx < toIndex) insertIndex = toIndex - 1;
-        }
-        insertIndex = Math.max(0, Math.min(insertIndex, targetCol.length));
+      const newTargetCol = [
+        ...targetCol.slice(0, insertIndex),
+        { ...task, columnId: newColumnId },
+        ...targetCol.slice(insertIndex),
+      ];
 
-        const newTargetCol = [
-          ...targetCol.slice(0, insertIndex),
-          { ...task, columnId: newColumnId },
-          ...targetCol.slice(insertIndex),
-        ];
-        newOrder = newTargetCol;
-        return [...others, ...newTargetCol];
-      });
+      setAllTasks([...others, ...sourceCol, ...newTargetCol]);
 
       if (!isSameColumn) {
         try {
@@ -235,7 +232,11 @@ function App() {
         }
       }
 
-      reorderTasks(newOrder.map((t, i) => ({ id: t.id, position: i + 1 }))).catch(() => {});
+      const reorderItems = [
+        ...newTargetCol.map((t, i) => ({ id: t.id, position: i + 1 })),
+        ...(!isSameColumn ? sourceCol.map((t, i) => ({ id: t.id, position: i + 1 })) : []),
+      ];
+      reorderTasks(reorderItems).catch(() => {});
     },
     [allTasks, refresh]
   );

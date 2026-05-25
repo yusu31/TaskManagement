@@ -24,7 +24,7 @@ public class TaskService {
     }
 
     public List<Task> findAll() {
-        return taskRepository.findAll();
+        return taskRepository.findAllOrdered();
     }
 
     public Optional<Task> findById(Long id) {
@@ -47,6 +47,8 @@ public class TaskService {
         task.setColumnId(request.getColumnId());
         task.setDueDate(request.getDueDate());
         task.setLabels(request.getLabels() != null ? request.getLabels() : new ArrayList<>());
+        int maxPos = taskRepository.findMaxPositionByColumnId(request.getColumnId());
+        task.setPosition(maxPos + 1);
         return taskRepository.save(task);
     }
 
