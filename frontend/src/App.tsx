@@ -59,7 +59,24 @@ function App() {
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [celebrationLevel, setCelebrationLevel] = useState<CelebrationLevel | null>(null);
-  const [completionCount, setCompletionCount] = useState(() => getCompletionCount());
+  const [completionCount, setCompletionCount] = useState(() => {
+    // 起動時に自動リセット判定
+    const resetDateStr = localStorage.getItem('taskboard_reset_date');
+    if (resetDateStr) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (today >= resetDateStr) {
+        resetCompletionCount();
+        const days = parseInt(localStorage.getItem('taskboard_reset_days') ?? '0', 10);
+        if (days > 0) {
+          const next = new Date();
+          next.setDate(next.getDate() + days);
+          localStorage.setItem('taskboard_reset_date', next.toISOString().slice(0, 10));
+        }
+        return 0;
+      }
+    }
+    return getCompletionCount();
+  });
   const [celebrationEnabled, setCelebrationEnabled] = useState(
     () => localStorage.getItem('taskboard_celebration_enabled') !== 'false'
   );
@@ -67,11 +84,11 @@ function App() {
     () => parseInt(localStorage.getItem('taskboard_reset_days') ?? '0', 10)
   );
 
-  // refで最新値を常時参照（stale closure回避）
+  // refで最新値を常時参照（stale closure回避、useEffectで同期）
   const celebrationEnabledRef = useRef(celebrationEnabled);
   const celebrationLevelRef   = useRef<CelebrationLevel | null>(null);
-  celebrationEnabledRef.current = celebrationEnabled;
-  celebrationLevelRef.current   = celebrationLevel;
+  useEffect(() => { celebrationEnabledRef.current = celebrationEnabled; }, [celebrationEnabled]);
+  useEffect(() => { celebrationLevelRef.current   = celebrationLevel;   }, [celebrationLevel]);
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -97,22 +114,6 @@ function App() {
     localStorage.setItem('taskboard_theme', lightTheme);
     localStorage.setItem('taskboard_dark', String(darkMode));
   }, [lightTheme, darkMode]);
-
-  // 累計タスク自動リセット（起動時チェック）
-  useEffect(() => {
-    const resetDateStr = localStorage.getItem('taskboard_reset_date');
-    if (!resetDateStr) return;
-    const today = new Date().toISOString().slice(0, 10);
-    if (today < resetDateStr) return;
-    resetCompletionCount();
-    setCompletionCount(0);
-    const days = parseInt(localStorage.getItem('taskboard_reset_days') ?? '0', 10);
-    if (days > 0) {
-      const next = new Date();
-      next.setDate(next.getDate() + days);
-      localStorage.setItem('taskboard_reset_date', next.toISOString().slice(0, 10));
-    }
-  }, []);
 
   // 設定ドロップダウンを外クリックで閉じる
   useEffect(() => {
@@ -272,7 +273,12 @@ function App() {
         ...targetCol.slice(insertIndex),
       ];
 
-      setAllTasks([...others, ...sourceCol, ...newTargetCol]);
+      // 同一カラム: sourceCol === targetCol なので重複しないよう newTargetCol のみ使う
+      if (isSameColumn) {
+        setAllTasks([...others, ...newTargetCol]);
+      } else {
+        setAllTasks([...others, ...sourceCol, ...newTargetCol]);
+      }
 
       if (!isSameColumn) {
         try {

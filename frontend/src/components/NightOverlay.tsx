@@ -1,5 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './NightOverlay.module.css';
+
+// モジュールロード時に1度だけ生成（render外なのでMath.randomが使える）
+const STARS = Array.from({ length: 160 }, (_, i) => ({
+  id: i,
+  x: Math.random() * 100,
+  y: Math.random() * 100,
+  size: Math.random() * 2.2 + 0.4,
+  delay: Math.random() * 4,
+  duration: Math.random() * 2 + 1.5,
+}));
+
+const METEORS = Array.from({ length: 5 }, (_, i) => ({
+  id: i,
+  x: 15 + i * 17,
+  delay: 0.5 + i * 1.1,
+}));
 
 interface Props {
   count: number;
@@ -22,33 +38,13 @@ export function NightOverlay({ count, onClose }: Props) {
     return () => clearTimeout(t);
   }, [dismiss]);
 
-  const stars = useMemo(() =>
-    Array.from({ length: 160 }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: Math.random() * 2.2 + 0.4,
-      delay: Math.random() * 4,
-      duration: Math.random() * 2 + 1.5,
-    })), []
-  );
-
-  // 流れ星（数本）
-  const meteors = useMemo(() =>
-    Array.from({ length: 5 }, (_, i) => ({
-      id: i,
-      x: 15 + i * 17,
-      delay: 0.5 + i * 1.1,
-    })), []
-  );
-
   return (
     <div
       className={`${styles.overlay} ${fading ? styles.fadeOut : styles.fadeIn}`}
       onClick={dismiss}
     >
       {/* 星 */}
-      {stars.map((s) => (
+      {STARS.map((s) => (
         <span
           key={s.id}
           className={styles.star}
@@ -64,7 +60,7 @@ export function NightOverlay({ count, onClose }: Props) {
       ))}
 
       {/* 流れ星 */}
-      {meteors.map((m) => (
+      {METEORS.map((m) => (
         <span
           key={m.id}
           className={styles.meteor}
