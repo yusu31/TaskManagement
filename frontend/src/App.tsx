@@ -15,6 +15,7 @@ import { StatsPanel } from './components/StatsPanel';
 import { FocusScore } from './components/FocusScore';
 import { CelebrationBanner } from './components/CelebrationBanner';
 import { NightOverlay } from './components/NightOverlay';
+import { EffectSettingsModal } from './components/EffectSettingsModal';
 import { getCompletionCount, incrementCompletionCount, resetCompletionCount, getCelebrationLevel, triggerCelebration } from './utils/celebration';
 import type { CelebrationLevel } from './utils/celebration';
 import styles from './App.module.css';
@@ -77,6 +78,7 @@ function App() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isLabelManageOpen, setIsLabelManageOpen] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
+  const [isEffectSettingsOpen, setIsEffectSettingsOpen] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
 
   const [storedColorMap, setStoredColorMap] = useState<Record<string, number>>(() => {
@@ -658,38 +660,13 @@ function App() {
 
                   <div className={styles.settingsDivider} />
 
-                  {/* 演出設定 */}
-                  <div className={styles.celebSection}>
-                    <p className={styles.celebSectionLabel}>🎆 演出設定</p>
-                    <div className={styles.celebRow}>
-                      <span className={styles.celebRowLabel}>演出</span>
-                      <button
-                        className={`${styles.celebToggle} ${celebrationEnabled ? styles.celebToggleOn : ''}`}
-                        onClick={handleToggleCelebration}
-                      >
-                        {celebrationEnabled ? 'ON' : 'OFF'}
-                      </button>
-                    </div>
-                    <div className={styles.celebRow}>
-                      <span className={styles.celebRowLabel}>累計 {completionCount}件</span>
-                      <button className={styles.celebResetBtn} onClick={handleCelebrationReset}>
-                        リセット
-                      </button>
-                    </div>
-                    <div className={styles.celebRow}>
-                      <span className={styles.celebRowLabel}>自動リセット</span>
-                      <select
-                        className={styles.celebResetSelect}
-                        value={resetDays}
-                        onChange={(e) => handleSetResetDays(Number(e.target.value))}
-                      >
-                        <option value={0}>なし</option>
-                        <option value={7}>7日後</option>
-                        <option value={14}>14日後</option>
-                        <option value={30}>30日後</option>
-                      </select>
-                    </div>
-                  </div>
+                  <button
+                    className={styles.settingsItem}
+                    onClick={() => { setIsEffectSettingsOpen(true); setSettingsOpen(false); }}
+                  >
+                    <span className={styles.settingsItemIcon}>✨</span>
+                    達成エフェクト
+                  </button>
                 </div>
               )}
             </div>
@@ -791,6 +768,18 @@ function App() {
           onClose={handleEditClose}
           onUpdated={handleUpdated}
           allLabels={allLabels}
+        />
+      )}
+
+      {isEffectSettingsOpen && (
+        <EffectSettingsModal
+          enabled={celebrationEnabled}
+          completionCount={completionCount}
+          resetDays={resetDays}
+          onToggle={handleToggleCelebration}
+          onReset={handleCelebrationReset}
+          onSetResetDays={handleSetResetDays}
+          onClose={() => setIsEffectSettingsOpen(false)}
         />
       )}
 
