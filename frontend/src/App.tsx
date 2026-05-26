@@ -13,6 +13,10 @@ import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { StatsPanel } from './components/StatsPanel';
 import { FocusScore } from './components/FocusScore';
+import { CelebrationBanner } from './components/CelebrationBanner';
+import { CelebrationModal } from './components/CelebrationModal';
+import { incrementCompletionCount, getCelebrationLevel, triggerCelebration } from './utils/celebration';
+import type { CelebrationLevel } from './utils/celebration';
 import styles from './App.module.css';
 
 type ThemeKey =
@@ -52,6 +56,9 @@ function App() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkDragSourceId, setBulkDragSourceId] = useState<number | null>(null);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
+
+  const [celebrationLevel, setCelebrationLevel] = useState<CelebrationLevel | null>(null);
+  const [celebrationCount, setCelebrationCount] = useState(0);
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -186,6 +193,20 @@ function App() {
     localStorage.setItem('taskboard_label_colors', JSON.stringify(labelColorMap));
   }, [labelColorMap]);
 
+  // ===== 完了演出 =====
+  const fireCelebration = useCallback((newColumnId: number, count = 1) => {
+    const col = columns.find((c) => c.id === newColumnId);
+    if (!col?.name.includes('完了')) return;
+    let lastLevel: CelebrationLevel = 1;
+    for (let i = 0; i < count; i++) {
+      const newCount = incrementCompletionCount();
+      lastLevel = getCelebrationLevel(newCount);
+      setCelebrationCount(newCount);
+    }
+    triggerCelebration(lastLevel);
+    if (lastLevel >= 2) setCelebrationLevel(lastLevel);
+  }, [columns]);
+
   // ===== ドラッグ&ドロップ =====
   const handleDrop = useCallback(
     async (taskId: number, newColumnId: number, toIndex: number) => {
@@ -225,6 +246,7 @@ function App() {
             dueDate: task.dueDate ?? undefined,
             labels: task.labels,
           });
+          fireCelebration(newColumnId);
         } catch {
           refresh();
           alert('移動に失敗しました。もう一度お試しください。');
@@ -238,7 +260,7 @@ function App() {
       ];
       reorderTasks(reorderItems).catch(() => {});
     },
-    [allTasks, refresh]
+    [allTasks, refresh, fireCelebration]
   );
 
   // ===== タスク登録・更新 =====
@@ -426,11 +448,12 @@ function App() {
         dueDate: t.dueDate ?? undefined,
         labels: t.labels,
       })));
+      fireCelebration(columnId, ids.length);
     } catch {
       refresh();
       alert('一括移動に失敗しました。');
     }
-  }, [selectedIds, allTasks, refresh]);
+  }, [selectedIds, allTasks, refresh, fireCelebration]);
 
   // ===== カラムカラー変更 =====
   const handleColumnColorChange = useCallback(async (columnId: number, color: string) => {
@@ -673,6 +696,19 @@ function App() {
           onClose={handleEditClose}
           onUpdated={handleUpdated}
           allLabels={allLabels}
+        />
+      )}
+
+      {celebrationLevel === 2 && (
+        <CelebrationBanner
+          count={celebrationCount}
+          onClose={() => setCelebrationLevel(null)}
+        />
+      )}
+      {celebrationLevel === 3 && (
+        <CelebrationModal
+          count={celebrationCount}
+          onClose={() => setCelebrationLevel(null)}
         />
       )}
     </div>
