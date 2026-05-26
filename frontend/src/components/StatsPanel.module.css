@@ -79,6 +79,39 @@
   color: #10b981;
 }
 
+.spacer {
+  flex: 1;
+}
+
+.totalCount {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(135deg, #ede9fe, #faf5ff);
+  border: 1.5px solid #ddd6fe;
+  border-radius: 99px;
+  padding: 3px 12px 3px 8px;
+  flex-shrink: 0;
+}
+
+.totalCountIcon {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.totalCountValue {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #7c3aed;
+  letter-spacing: -0.01em;
+}
+
+.totalCountLabel {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #a78bfa;
+}
+
 @media (max-width: 640px) {
   .panel {
     padding: 5px 12px;

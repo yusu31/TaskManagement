@@ -39,29 +39,46 @@ function triggerLv2() {
   fire(0.9, 120);
 }
 
-// Lv.3: 花火（両端から連続）
-function triggerLv3() {
-  const duration = 2000;
-  const end = Date.now() + duration;
+const rnd = (min: number, max: number) => Math.random() * (max - min) + min;
 
-  const frame = () => {
+// Lv.3: 打ち上げ花火（上空でランダムに爆発）
+function triggerLv3() {
+  const duration = 3500;
+  const end = Date.now() + duration;
+  const colors = ['#7c3aed', '#f9a8d4', '#fbbf24', '#34d399', '#f87171', '#60a5fa', '#fff'];
+
+  const burst = () => {
+    const timeLeft = end - Date.now();
+    if (timeLeft <= 0) return;
+
+    const particleCount = Math.floor(60 * (timeLeft / duration));
+
+    // 上空左側で爆発
     confetti({
-      particleCount: 5,
-      angle: 60,
-      spread: 55,
-      origin: { x: 0, y: 0.7 },
-      colors: ['#7c3aed', '#f9a8d4', '#fbbf24', '#34d399'],
+      particleCount,
+      startVelocity: 28,
+      spread: 360,
+      origin: { x: rnd(0.1, 0.45), y: rnd(0.05, 0.38) },
+      colors,
+      ticks: 220,
+      gravity: 0.75,
+      scalar: 1.1,
     });
+    // 上空右側で爆発
     confetti({
-      particleCount: 5,
-      angle: 120,
-      spread: 55,
-      origin: { x: 1, y: 0.7 },
-      colors: ['#7c3aed', '#f9a8d4', '#fbbf24', '#34d399'],
+      particleCount,
+      startVelocity: 28,
+      spread: 360,
+      origin: { x: rnd(0.55, 0.9), y: rnd(0.05, 0.38) },
+      colors,
+      ticks: 220,
+      gravity: 0.75,
+      scalar: 1.1,
     });
-    if (Date.now() < end) requestAnimationFrame(frame);
+
+    setTimeout(burst, 320);
   };
-  frame();
+  burst();
 }
 
 export type CelebrationLevel = 1 | 2 | 3;

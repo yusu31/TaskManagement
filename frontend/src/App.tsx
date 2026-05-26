@@ -15,7 +15,7 @@ import { StatsPanel } from './components/StatsPanel';
 import { FocusScore } from './components/FocusScore';
 import { CelebrationBanner } from './components/CelebrationBanner';
 import { CelebrationModal } from './components/CelebrationModal';
-import { incrementCompletionCount, getCelebrationLevel, triggerCelebration } from './utils/celebration';
+import { getCompletionCount, incrementCompletionCount, getCelebrationLevel, triggerCelebration } from './utils/celebration';
 import type { CelebrationLevel } from './utils/celebration';
 import styles from './App.module.css';
 
@@ -58,7 +58,7 @@ function App() {
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [celebrationLevel, setCelebrationLevel] = useState<CelebrationLevel | null>(null);
-  const [celebrationCount, setCelebrationCount] = useState(0);
+  const [completionCount, setCompletionCount] = useState(() => getCompletionCount());
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -198,11 +198,12 @@ function App() {
     const col = columns.find((c) => c.id === newColumnId);
     if (!col?.name.includes('完了')) return;
     let lastLevel: CelebrationLevel = 1;
+    let lastCount = 0;
     for (let i = 0; i < count; i++) {
-      const newCount = incrementCompletionCount();
-      lastLevel = getCelebrationLevel(newCount);
-      setCelebrationCount(newCount);
+      lastCount = incrementCompletionCount();
+      lastLevel = getCelebrationLevel(lastCount);
     }
+    setCompletionCount(lastCount);
     triggerCelebration(lastLevel);
     if (lastLevel >= 2) setCelebrationLevel(lastLevel);
   }, [columns]);
@@ -602,7 +603,7 @@ function App() {
         }
       />
 
-      <StatsPanel tasks={allTasks} columns={columns} />
+      <StatsPanel tasks={allTasks} columns={columns} completionCount={completionCount} />
 
       {/* 一括操作バー（1件以上選択時に表示） */}
       {selectedIds.length > 0 && (
@@ -701,13 +702,13 @@ function App() {
 
       {celebrationLevel === 2 && (
         <CelebrationBanner
-          count={celebrationCount}
+          count={completionCount}
           onClose={() => setCelebrationLevel(null)}
         />
       )}
       {celebrationLevel === 3 && (
         <CelebrationModal
-          count={celebrationCount}
+          count={completionCount}
           onClose={() => setCelebrationLevel(null)}
         />
       )}
