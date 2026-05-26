@@ -15,7 +15,7 @@ import { StatsPanel } from './components/StatsPanel';
 import { FocusScore } from './components/FocusScore';
 import { CelebrationBanner } from './components/CelebrationBanner';
 import { NightOverlay } from './components/NightOverlay';
-import { getCompletionCount, incrementCompletionCount, getCelebrationLevel, triggerCelebration } from './utils/celebration';
+import { getCompletionCount, incrementCompletionCount, resetCompletionCount, getCelebrationLevel, triggerCelebration } from './utils/celebration';
 import type { CelebrationLevel } from './utils/celebration';
 import styles from './App.module.css';
 
@@ -59,6 +59,18 @@ function App() {
 
   const [celebrationLevel, setCelebrationLevel] = useState<CelebrationLevel | null>(null);
   const [completionCount, setCompletionCount] = useState(() => getCompletionCount());
+  const [celebrationEnabled, setCelebrationEnabled] = useState(
+    () => localStorage.getItem('taskboard_celebration_enabled') !== 'false'
+  );
+  const [resetDays, setResetDays] = useState(
+    () => parseInt(localStorage.getItem('taskboard_reset_days') ?? '0', 10)
+  );
+
+  // refで最新値を常時参照（stale closure回避）
+  const celebrationEnabledRef = useRef(celebrationEnabled);
+  const celebrationLevelRef   = useRef<CelebrationLevel | null>(null);
+  celebrationEnabledRef.current = celebrationEnabled;
+  celebrationLevelRef.current   = celebrationLevel;
 
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -83,6 +95,22 @@ function App() {
     localStorage.setItem('taskboard_theme', lightTheme);
     localStorage.setItem('taskboard_dark', String(darkMode));
   }, [lightTheme, darkMode]);
+
+  // 累計タスク自動リセット（起動時チェック）
+  useEffect(() => {
+    const resetDateStr = localStorage.getItem('taskboard_reset_date');
+    if (!resetDateStr) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (today < resetDateStr) return;
+    resetCompletionCount();
+    setCompletionCount(0);
+    const days = parseInt(localStorage.getItem('taskboard_reset_days') ?? '0', 10);
+    if (days > 0) {
+      const next = new Date();
+      next.setDate(next.getDate() + days);
+      localStorage.setItem('taskboard_reset_date', next.toISOString().slice(0, 10));
+    }
+  }, []);
 
   // 設定ドロップダウンを外クリックで閉じる
   useEffect(() => {
@@ -204,6 +232,13 @@ function App() {
       lastLevel = getCelebrationLevel(lastCount);
     }
     setCompletionCount(lastCount);
+
+    // 演出OFF時はカウントのみ記録
+    if (!celebrationEnabledRef.current) return;
+    // 上位演出表示中は同レベル以下をスキップ（51/52が夜空に見える問題の修正）
+    const activeLevel = celebrationLevelRef.current;
+    if (activeLevel !== null && lastLevel <= activeLevel) return;
+
     triggerCelebration(lastLevel);
     if (lastLevel >= 2) setCelebrationLevel(lastLevel);
   }, [columns]);
@@ -505,6 +540,30 @@ function App() {
     }
   }, [refresh]);
 
+  // ===== 演出設定 =====
+  const handleToggleCelebration = useCallback(() => {
+    const next = !celebrationEnabledRef.current;
+    setCelebrationEnabled(next);
+    localStorage.setItem('taskboard_celebration_enabled', String(next));
+  }, []);
+
+  const handleCelebrationReset = useCallback(() => {
+    resetCompletionCount();
+    setCompletionCount(0);
+  }, []);
+
+  const handleSetResetDays = useCallback((days: number) => {
+    setResetDays(days);
+    localStorage.setItem('taskboard_reset_days', String(days));
+    if (days > 0) {
+      const next = new Date();
+      next.setDate(next.getDate() + days);
+      localStorage.setItem('taskboard_reset_date', next.toISOString().slice(0, 10));
+    } else {
+      localStorage.removeItem('taskboard_reset_date');
+    }
+  }, []);
+
   return (
     <LabelColorContext.Provider value={labelColorMap}>
     <div className={styles.app}>
@@ -596,6 +655,41 @@ function App() {
                       <span className={styles.settingsBadge}>{archivedCount}</span>
                     )}
                   </button>
+
+                  <div className={styles.settingsDivider} />
+
+                  {/* 演出設定 */}
+                  <div className={styles.celebSection}>
+                    <p className={styles.celebSectionLabel}>🎆 演出設定</p>
+                    <div className={styles.celebRow}>
+                      <span className={styles.celebRowLabel}>演出</span>
+                      <button
+                        className={`${styles.celebToggle} ${celebrationEnabled ? styles.celebToggleOn : ''}`}
+                        onClick={handleToggleCelebration}
+                      >
+                        {celebrationEnabled ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
+                    <div className={styles.celebRow}>
+                      <span className={styles.celebRowLabel}>累計 {completionCount}件</span>
+                      <button className={styles.celebResetBtn} onClick={handleCelebrationReset}>
+                        リセット
+                      </button>
+                    </div>
+                    <div className={styles.celebRow}>
+                      <span className={styles.celebRowLabel}>自動リセット</span>
+                      <select
+                        className={styles.celebResetSelect}
+                        value={resetDays}
+                        onChange={(e) => handleSetResetDays(Number(e.target.value))}
+                      >
+                        <option value={0}>なし</option>
+                        <option value={7}>7日後</option>
+                        <option value={14}>14日後</option>
+                        <option value={30}>30日後</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

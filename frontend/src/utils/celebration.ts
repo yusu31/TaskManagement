@@ -12,6 +12,10 @@ export function incrementCompletionCount(): number {
   return next;
 }
 
+export function resetCompletionCount(): void {
+  localStorage.setItem(STORAGE_KEY, '0');
+}
+
 // Lv.1: 小さな紙吹雪
 function triggerLv1() {
   confetti({

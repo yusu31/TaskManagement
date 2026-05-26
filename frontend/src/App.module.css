@@ -230,6 +230,90 @@
   padding: 0 4px;
 }
 
+/* ===== 演出設定セクション ===== */
+.celebSection {
+  padding: 10px 14px 13px;
+}
+
+.celebSectionLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 9px;
+}
+
+.celebRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.celebRow:last-child { margin-bottom: 0; }
+
+.celebRowLabel {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 0;
+}
+
+.celebToggle {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 12px;
+  border-radius: 99px;
+  border: 1.5px solid #c4b5fd;
+  background: transparent;
+  color: #a78bfa;
+  cursor: pointer;
+  min-width: 48px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.celebToggleOn {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: #fff;
+}
+
+.celebResetBtn {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1.5px solid #fca5a5;
+  background: transparent;
+  color: #ef4444;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+
+.celebResetBtn:hover { background: #fee2e2; }
+
+.celebResetSelect {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 3px 22px 3px 8px;
+  border: 1.5px solid #c4b5fd;
+  border-radius: 99px;
+  background: #ede9fe;
+  color: #7c63d6;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%237c63d6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+}
+
 /* ===== カラム追加 ===== */
 .addColumnBtn {
   background: rgba(255, 255, 255, 0.2);
