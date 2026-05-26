@@ -52,8 +52,7 @@ const COLOR_SETS = [
 ];
 
 // 1発の打ち上げ花火: 下から軌跡→上空で爆発
-function launchFirework(x: number, targetY: number, colors: string[]) {
-  // 軌跡（細い白い尾、下から上へ）
+function launchFirework(x: number, targetY: number, colors: string[], zIndex = 200) {
   confetti({
     particleCount: 22,
     angle: 90,
@@ -65,12 +64,11 @@ function launchFirework(x: number, targetY: number, colors: string[]) {
     colors: ['#ffffff', '#fffde7', '#fef9c3'],
     scalar: 0.45,
     drift: 0,
+    zIndex,
   });
 
-  // 爆発（軌跡が到達するタイミングで上空バースト）
   const travelMs = 280 + (1 - targetY) * 70;
   setTimeout(() => {
-    // メイン爆発
     confetti({
       particleCount: 110,
       startVelocity: 24,
@@ -81,8 +79,8 @@ function launchFirework(x: number, targetY: number, colors: string[]) {
       colors,
       scalar: 1.25,
       shapes: ['circle', 'square'],
+      zIndex,
     });
-    // 星のきらめき（重なって放射）
     confetti({
       particleCount: 35,
       startVelocity: 9,
@@ -93,17 +91,20 @@ function launchFirework(x: number, targetY: number, colors: string[]) {
       colors: ['#ffffff', '#ffd700', '#fff9c4'],
       shapes: ['star'],
       scalar: 0.85,
+      zIndex,
     });
   }, travelMs);
 }
 
 // Lv.3: 打ち上げ花火を連発（豪華版）
+// zIndex 9995 = 夜空オーバーレイ(9990)の上に花火を描画
 function triggerLv3() {
   const TOTAL = 14;
+  const FIREWORK_Z = 9995;
   const positions = [0.12, 0.3, 0.5, 0.7, 0.88, 0.2, 0.6, 0.4, 0.8, 0.25, 0.55, 0.75, 0.15, 0.45];
 
   for (let i = 0; i < TOTAL; i++) {
-    const isFinale = i >= TOTAL - 4; // 最後4発は速く連発
+    const isFinale = i >= TOTAL - 4;
     const delay = isFinale
       ? (TOTAL - 4) * 360 + (i - (TOTAL - 4)) * 130
       : i * 360;
@@ -112,7 +113,7 @@ function triggerLv3() {
       const x = positions[i] + rnd(-0.05, 0.05);
       const targetY = rnd(0.05, 0.32);
       const colors = COLOR_SETS[Math.floor(rnd(0, COLOR_SETS.length))];
-      launchFirework(Math.max(0.05, Math.min(0.95, x)), targetY, colors);
+      launchFirework(Math.max(0.05, Math.min(0.95, x)), targetY, colors, FIREWORK_Z);
     }, delay);
   }
 }

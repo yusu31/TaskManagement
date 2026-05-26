@@ -14,7 +14,7 @@ import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { StatsPanel } from './components/StatsPanel';
 import { FocusScore } from './components/FocusScore';
 import { CelebrationBanner } from './components/CelebrationBanner';
-import { CelebrationModal } from './components/CelebrationModal';
+import { NightOverlay } from './components/NightOverlay';
 import { getCompletionCount, incrementCompletionCount, getCelebrationLevel, triggerCelebration } from './utils/celebration';
 import type { CelebrationLevel } from './utils/celebration';
 import styles from './App.module.css';
@@ -707,7 +707,7 @@ function App() {
         />
       )}
       {celebrationLevel === 3 && (
-        <CelebrationModal
+        <NightOverlay
           count={completionCount}
           onClose={() => setCelebrationLevel(null)}
         />
