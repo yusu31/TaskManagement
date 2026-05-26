@@ -5,9 +5,10 @@ import styles from './StatsPanel.module.css';
 interface Props {
   tasks: Task[];
   columns: Column[];
+  completionCount: number;
 }
 
-export function StatsPanel({ tasks, columns }: Props) {
+export function StatsPanel({ tasks, columns, completionCount }: Props) {
   const stats = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
     const todayDate = new Date(today);
@@ -72,6 +73,16 @@ export function StatsPanel({ tasks, columns }: Props) {
       {stats.overdueCount === 0 && stats.todayCount === 0 && (
         <span className={styles.allGood}>🎉 期限切れなし</span>
       )}
+
+      <span className={styles.spacer} />
+
+      <div className={styles.totalCount}>
+        <span className={styles.totalCountStar}>⭐</span>
+        <span className={styles.totalCountText}>
+          累計<span className={styles.totalCountValue}>{completionCount}</span>タスク完了
+        </span>
+        <span className={styles.totalCountStar}>⭐</span>
+      </div>
     </div>
   );
 }

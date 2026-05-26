@@ -79,6 +79,41 @@
   color: #10b981;
 }
 
+.spacer {
+  flex: 1;
+}
+
+.totalCount {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(135deg, #ede9fe, #faf5ff);
+  border: 1.5px solid #ddd6fe;
+  border-radius: 99px;
+  padding: 4px 13px;
+  flex-shrink: 0;
+}
+
+.totalCountStar {
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.totalCountText {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #7c63d6;
+  white-space: nowrap;
+}
+
+.totalCountValue {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #7c3aed;
+  letter-spacing: -0.01em;
+  margin: 0 1px;
+}
+
 @media (max-width: 640px) {
   .panel {
     padding: 5px 12px;

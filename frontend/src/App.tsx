@@ -13,6 +13,11 @@ import { ArchivedColumnsModal } from './components/ArchivedColumnsModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { StatsPanel } from './components/StatsPanel';
 import { FocusScore } from './components/FocusScore';
+import { CelebrationBanner } from './components/CelebrationBanner';
+import { NightOverlay } from './components/NightOverlay';
+import { EffectSettingsModal } from './components/EffectSettingsModal';
+import { getCompletionCount, incrementCompletionCount, resetCompletionCount, getCelebrationLevel, triggerCelebration } from './utils/celebration';
+import type { CelebrationLevel } from './utils/celebration';
 import styles from './App.module.css';
 
 type ThemeKey =
@@ -53,11 +58,44 @@ function App() {
   const [bulkDragSourceId, setBulkDragSourceId] = useState<number | null>(null);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
+  const [celebrationLevel, setCelebrationLevel] = useState<CelebrationLevel | null>(null);
+  const [completionCount, setCompletionCount] = useState(() => {
+    // 起動時に自動リセット判定
+    const resetDateStr = localStorage.getItem('taskboard_reset_date');
+    if (resetDateStr) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (today >= resetDateStr) {
+        resetCompletionCount();
+        const days = parseInt(localStorage.getItem('taskboard_reset_days') ?? '0', 10);
+        if (days > 0) {
+          const next = new Date();
+          next.setDate(next.getDate() + days);
+          localStorage.setItem('taskboard_reset_date', next.toISOString().slice(0, 10));
+        }
+        return 0;
+      }
+    }
+    return getCompletionCount();
+  });
+  const [celebrationEnabled, setCelebrationEnabled] = useState(
+    () => localStorage.getItem('taskboard_celebration_enabled') !== 'false'
+  );
+  const [resetDays, setResetDays] = useState(
+    () => parseInt(localStorage.getItem('taskboard_reset_days') ?? '0', 10)
+  );
+
+  // refで最新値を常時参照（stale closure回避、useEffectで同期）
+  const celebrationEnabledRef = useRef(celebrationEnabled);
+  const celebrationLevelRef   = useRef<CelebrationLevel | null>(null);
+  useEffect(() => { celebrationEnabledRef.current = celebrationEnabled; }, [celebrationEnabled]);
+  useEffect(() => { celebrationLevelRef.current   = celebrationLevel;   }, [celebrationLevel]);
+
   const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isLabelManageOpen, setIsLabelManageOpen] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
+  const [isEffectSettingsOpen, setIsEffectSettingsOpen] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
 
   const [storedColorMap, setStoredColorMap] = useState<Record<string, number>>(() => {
@@ -186,6 +224,28 @@ function App() {
     localStorage.setItem('taskboard_label_colors', JSON.stringify(labelColorMap));
   }, [labelColorMap]);
 
+  // ===== 完了演出 =====
+  const fireCelebration = useCallback((newColumnId: number, count = 1) => {
+    const col = columns.find((c) => c.id === newColumnId);
+    if (!col?.name.includes('完了')) return;
+    let lastLevel: CelebrationLevel = 1;
+    let lastCount = 0;
+    for (let i = 0; i < count; i++) {
+      lastCount = incrementCompletionCount();
+      lastLevel = getCelebrationLevel(lastCount);
+    }
+    setCompletionCount(lastCount);
+
+    // 演出OFF時はカウントのみ記録
+    if (!celebrationEnabledRef.current) return;
+    // 上位演出表示中は同レベル以下をスキップ（51/52が夜空に見える問題の修正）
+    const activeLevel = celebrationLevelRef.current;
+    if (activeLevel !== null && lastLevel <= activeLevel) return;
+
+    triggerCelebration(lastLevel);
+    if (lastLevel >= 2) setCelebrationLevel(lastLevel);
+  }, [columns]);
+
   // ===== ドラッグ&ドロップ =====
   const handleDrop = useCallback(
     async (taskId: number, newColumnId: number, toIndex: number) => {
@@ -213,7 +273,12 @@ function App() {
         ...targetCol.slice(insertIndex),
       ];
 
-      setAllTasks([...others, ...sourceCol, ...newTargetCol]);
+      // 同一カラム: sourceCol === targetCol なので重複しないよう newTargetCol のみ使う
+      if (isSameColumn) {
+        setAllTasks([...others, ...newTargetCol]);
+      } else {
+        setAllTasks([...others, ...sourceCol, ...newTargetCol]);
+      }
 
       if (!isSameColumn) {
         try {
@@ -225,6 +290,7 @@ function App() {
             dueDate: task.dueDate ?? undefined,
             labels: task.labels,
           });
+          fireCelebration(newColumnId);
         } catch {
           refresh();
           alert('移動に失敗しました。もう一度お試しください。');
@@ -238,7 +304,7 @@ function App() {
       ];
       reorderTasks(reorderItems).catch(() => {});
     },
-    [allTasks, refresh]
+    [allTasks, refresh, fireCelebration]
   );
 
   // ===== タスク登録・更新 =====
@@ -426,11 +492,12 @@ function App() {
         dueDate: t.dueDate ?? undefined,
         labels: t.labels,
       })));
+      fireCelebration(columnId, ids.length);
     } catch {
       refresh();
       alert('一括移動に失敗しました。');
     }
-  }, [selectedIds, allTasks, refresh]);
+  }, [selectedIds, allTasks, refresh, fireCelebration]);
 
   // ===== カラムカラー変更 =====
   const handleColumnColorChange = useCallback(async (columnId: number, color: string) => {
@@ -480,6 +547,30 @@ function App() {
       refresh();
     }
   }, [refresh]);
+
+  // ===== 演出設定 =====
+  const handleToggleCelebration = useCallback(() => {
+    const next = !celebrationEnabledRef.current;
+    setCelebrationEnabled(next);
+    localStorage.setItem('taskboard_celebration_enabled', String(next));
+  }, []);
+
+  const handleCelebrationReset = useCallback(() => {
+    resetCompletionCount();
+    setCompletionCount(0);
+  }, []);
+
+  const handleSetResetDays = useCallback((days: number) => {
+    setResetDays(days);
+    localStorage.setItem('taskboard_reset_days', String(days));
+    if (days > 0) {
+      const next = new Date();
+      next.setDate(next.getDate() + days);
+      localStorage.setItem('taskboard_reset_date', next.toISOString().slice(0, 10));
+    } else {
+      localStorage.removeItem('taskboard_reset_date');
+    }
+  }, []);
 
   return (
     <LabelColorContext.Provider value={labelColorMap}>
@@ -572,6 +663,16 @@ function App() {
                       <span className={styles.settingsBadge}>{archivedCount}</span>
                     )}
                   </button>
+
+                  <div className={styles.settingsDivider} />
+
+                  <button
+                    className={styles.settingsItem}
+                    onClick={() => { setIsEffectSettingsOpen(true); setSettingsOpen(false); }}
+                  >
+                    <span className={styles.settingsItemIcon}>✨</span>
+                    達成エフェクト
+                  </button>
                 </div>
               )}
             </div>
@@ -579,7 +680,7 @@ function App() {
         }
       />
 
-      <StatsPanel tasks={allTasks} columns={columns} />
+      <StatsPanel tasks={allTasks} columns={columns} completionCount={completionCount} />
 
       {/* 一括操作バー（1件以上選択時に表示） */}
       {selectedIds.length > 0 && (
@@ -673,6 +774,31 @@ function App() {
           onClose={handleEditClose}
           onUpdated={handleUpdated}
           allLabels={allLabels}
+        />
+      )}
+
+      {isEffectSettingsOpen && (
+        <EffectSettingsModal
+          enabled={celebrationEnabled}
+          completionCount={completionCount}
+          resetDays={resetDays}
+          onToggle={handleToggleCelebration}
+          onReset={handleCelebrationReset}
+          onSetResetDays={handleSetResetDays}
+          onClose={() => setIsEffectSettingsOpen(false)}
+        />
+      )}
+
+      {celebrationLevel === 2 && (
+        <CelebrationBanner
+          count={completionCount}
+          onClose={() => setCelebrationLevel(null)}
+        />
+      )}
+      {celebrationLevel === 3 && (
+        <NightOverlay
+          count={completionCount}
+          onClose={() => setCelebrationLevel(null)}
         />
       )}
     </div>

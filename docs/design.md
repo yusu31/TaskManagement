@@ -216,3 +216,42 @@ erDiagram
 - **Spring Boot**：Java REST APIの業界標準。アノテーション中心で設定が少なく始めやすい
 - **PostgreSQL**：業界標準のリレーショナルDB。無料で使えて実績が豊富
 - **Spring Data JPA**：SQLを最小限に抑えてDBを操作できる。エンティティクラスとテーブルを対応付ける
+
+---
+
+## 6. フロントエンドコンポーネント一覧
+
+### 主要コンポーネント
+
+| コンポーネント | ファイル | 役割 |
+|---|---|---|
+| App | `src/App.tsx` | ルートコンポーネント。全状態管理・API通信・イベントハンドリング |
+| Column | `src/components/Column.tsx` | カンバンの列（カード一覧・ドロップゾーン） |
+| TaskCard | `src/components/TaskCard.tsx` | タスクカード（ドラッグ対応・期限表示・ラベル表示） |
+| TaskModal | `src/components/TaskModal.tsx` | タスク作成・編集モーダル |
+| StatsPanel | `src/components/StatsPanel.tsx` | 上部統計バー（タスク数・累計完了数表示） |
+| WeatherPanel | `src/components/WeatherPanel.tsx` | 気象データ取得・集中力スコア表示 |
+
+### 達成エフェクト関連コンポーネント
+
+| コンポーネント | ファイル | 役割 |
+|---|---|---|
+| CelebrationBanner | `src/components/CelebrationBanner.tsx` | Lv.2（5の倍数）の星シャワー＋バナー演出（2.5秒自動消滅） |
+| NightOverlay | `src/components/NightOverlay.tsx` | Lv.3（10の倍数）の夜空オーバーレイ（星160個・流れ星5本、5秒自動消滅） |
+| EffectSettingsModal | `src/components/EffectSettingsModal.tsx` | 達成エフェクト設定モーダル（ON/OFF・リセット・自動リセット日数） |
+
+### ユーティリティ
+
+| ファイル | 役割 |
+|---|---|
+| `src/utils/celebration.ts` | エフェクト制御ロジック。`triggerCelebration(level)`・`getCelebrationLevel(count)`・`incrementCompletionCount()`・`resetCompletionCount()` を提供 |
+
+### localStorage キー一覧（フロントエンド管理データ）
+
+| キー | 型 | 説明 |
+|---|---|---|
+| `taskboard_completions` | number | 累計完了タスク数 |
+| `taskboard_celebration_enabled` | `"true"` / `"false"` | エフェクトON/OFF |
+| `taskboard_reset_days` | number | 自動リセット間隔（日） |
+| `taskboard_reset_date` | YYYY-MM-DD | 次回自動リセット日 |
+| `label_colors` | JSON | ラベルの色設定 |
