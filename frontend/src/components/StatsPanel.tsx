@@ -77,9 +77,11 @@ export function StatsPanel({ tasks, columns, completionCount }: Props) {
       <span className={styles.spacer} />
 
       <div className={styles.totalCount}>
-        <span className={styles.totalCountIcon}>🎆</span>
-        <span className={styles.totalCountValue}>{completionCount}</span>
-        <span className={styles.totalCountLabel}>累計完了</span>
+        <span className={styles.totalCountStar}>⭐</span>
+        <span className={styles.totalCountText}>
+          累計<span className={styles.totalCountValue}>{completionCount}</span>タスク完了
+        </span>
+        <span className={styles.totalCountStar}>⭐</span>
       </div>
     </div>
   );

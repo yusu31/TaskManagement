@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import styles from './CelebrationModal.module.css';
 
 interface Props {
@@ -6,16 +7,25 @@ interface Props {
 }
 
 export function CelebrationModal({ count, onClose }: Props) {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setVisible(false);
+      setTimeout(onClose, 300);
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.fireworks}>🎆</div>
-        <h2 className={styles.title}>{count}件達成！</h2>
-        <p className={styles.message}>素晴らしい！タスクをたくさん完了しました🎉</p>
-        <button className={styles.closeBtn} onClick={onClose}>
-          閉じる
-        </button>
-      </div>
+    <div
+      className={`${styles.toast} ${visible ? styles.toastVisible : styles.toastHide}`}
+      onClick={() => { setVisible(false); setTimeout(onClose, 300); }}
+    >
+      <span className={styles.stars}>🎆🎆</span>
+      <span className={styles.text}>{count}件達成！！</span>
+      <span className={styles.sub}>すごい！！</span>
+      <span className={styles.stars}>🎆🎆</span>
     </div>
   );
 }

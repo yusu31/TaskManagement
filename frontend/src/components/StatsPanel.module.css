@@ -86,17 +86,24 @@
 .totalCount {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   background: linear-gradient(135deg, #ede9fe, #faf5ff);
   border: 1.5px solid #ddd6fe;
   border-radius: 99px;
-  padding: 3px 12px 3px 8px;
+  padding: 4px 13px;
   flex-shrink: 0;
 }
 
-.totalCountIcon {
-  font-size: 0.9rem;
+.totalCountStar {
+  font-size: 0.8rem;
   line-height: 1;
+}
+
+.totalCountText {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #7c63d6;
+  white-space: nowrap;
 }
 
 .totalCountValue {
@@ -104,12 +111,7 @@
   font-weight: 900;
   color: #7c3aed;
   letter-spacing: -0.01em;
-}
-
-.totalCountLabel {
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: #a78bfa;
+  margin: 0 1px;
 }
 
 @media (max-width: 640px) {

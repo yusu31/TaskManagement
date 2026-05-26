@@ -41,44 +41,80 @@ function triggerLv2() {
 
 const rnd = (min: number, max: number) => Math.random() * (max - min) + min;
 
-// Lv.3: 打ち上げ花火（上空でランダムに爆発）
+const COLOR_SETS = [
+  ['#7c3aed', '#a855f7', '#c084fc', '#e9d5ff'],
+  ['#fbbf24', '#f59e0b', '#fcd34d', '#fef3c7'],
+  ['#34d399', '#10b981', '#6ee7b7', '#d1fae5'],
+  ['#f87171', '#ef4444', '#fca5a5', '#fee2e2'],
+  ['#60a5fa', '#3b82f6', '#93c5fd', '#dbeafe'],
+  ['#f9a8d4', '#ec4899', '#fbcfe8', '#fce7f3'],
+  ['#fb923c', '#f97316', '#fdba74', '#fff7ed'],
+];
+
+// 1発の打ち上げ花火: 下から軌跡→上空で爆発
+function launchFirework(x: number, targetY: number, colors: string[]) {
+  // 軌跡（細い白い尾、下から上へ）
+  confetti({
+    particleCount: 22,
+    angle: 90,
+    spread: 4,
+    origin: { x, y: 1.0 },
+    startVelocity: 62,
+    ticks: 85,
+    gravity: 0.45,
+    colors: ['#ffffff', '#fffde7', '#fef9c3'],
+    scalar: 0.45,
+    drift: 0,
+  });
+
+  // 爆発（軌跡が到達するタイミングで上空バースト）
+  const travelMs = 280 + (1 - targetY) * 70;
+  setTimeout(() => {
+    // メイン爆発
+    confetti({
+      particleCount: 110,
+      startVelocity: 24,
+      spread: 360,
+      origin: { x, y: targetY },
+      ticks: 300,
+      gravity: 0.72,
+      colors,
+      scalar: 1.25,
+      shapes: ['circle', 'square'],
+    });
+    // 星のきらめき（重なって放射）
+    confetti({
+      particleCount: 35,
+      startVelocity: 9,
+      spread: 360,
+      origin: { x, y: targetY },
+      ticks: 180,
+      gravity: 0.35,
+      colors: ['#ffffff', '#ffd700', '#fff9c4'],
+      shapes: ['star'],
+      scalar: 0.85,
+    });
+  }, travelMs);
+}
+
+// Lv.3: 打ち上げ花火を連発（豪華版）
 function triggerLv3() {
-  const duration = 3500;
-  const end = Date.now() + duration;
-  const colors = ['#7c3aed', '#f9a8d4', '#fbbf24', '#34d399', '#f87171', '#60a5fa', '#fff'];
+  const TOTAL = 14;
+  const positions = [0.12, 0.3, 0.5, 0.7, 0.88, 0.2, 0.6, 0.4, 0.8, 0.25, 0.55, 0.75, 0.15, 0.45];
 
-  const burst = () => {
-    const timeLeft = end - Date.now();
-    if (timeLeft <= 0) return;
+  for (let i = 0; i < TOTAL; i++) {
+    const isFinale = i >= TOTAL - 4; // 最後4発は速く連発
+    const delay = isFinale
+      ? (TOTAL - 4) * 360 + (i - (TOTAL - 4)) * 130
+      : i * 360;
 
-    const particleCount = Math.floor(60 * (timeLeft / duration));
-
-    // 上空左側で爆発
-    confetti({
-      particleCount,
-      startVelocity: 28,
-      spread: 360,
-      origin: { x: rnd(0.1, 0.45), y: rnd(0.05, 0.38) },
-      colors,
-      ticks: 220,
-      gravity: 0.75,
-      scalar: 1.1,
-    });
-    // 上空右側で爆発
-    confetti({
-      particleCount,
-      startVelocity: 28,
-      spread: 360,
-      origin: { x: rnd(0.55, 0.9), y: rnd(0.05, 0.38) },
-      colors,
-      ticks: 220,
-      gravity: 0.75,
-      scalar: 1.1,
-    });
-
-    setTimeout(burst, 320);
-  };
-  burst();
+    setTimeout(() => {
+      const x = positions[i] + rnd(-0.05, 0.05);
+      const targetY = rnd(0.05, 0.32);
+      const colors = COLOR_SETS[Math.floor(rnd(0, COLOR_SETS.length))];
+      launchFirework(Math.max(0.05, Math.min(0.95, x)), targetY, colors);
+    }, delay);
+  }
 }
 
 export type CelebrationLevel = 1 | 2 | 3;
