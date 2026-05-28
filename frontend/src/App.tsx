@@ -4,6 +4,7 @@ import { useTaskData } from './hooks/useTaskData';
 import { useCelebration } from './hooks/useCelebration';
 import { useTaskActions } from './hooks/useTaskActions';
 import { useColumnActions } from './hooks/useColumnActions';
+import { useBulkSelection } from './hooks/useBulkSelection';
 import { updateTask, reorderTasks } from './api/taskApi';
 import { LabelColorContext } from './context/LabelColorContext';
 import { SearchBar } from './components/SearchBar';
@@ -39,11 +40,6 @@ function App() {
 
   const { lightTheme, setLightTheme, darkMode, setDarkMode, settingsOpen, setSettingsOpen, settingsRef } = useTheme();
 
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [bulkDragSourceId, setBulkDragSourceId] = useState<number | null>(null);
-  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
-
   const {
     celebrationLevel, setCelebrationLevel,
     completionCount,
@@ -74,6 +70,19 @@ function App() {
     handleColumnReorder, handleDeleteColumn,
     handleColumnColorChange, handleRenameColumn, handleClearColumn,
   } = useColumnActions({ columns, setColumns, allTasks, setAllTasks, refresh, setArchivedCount, setSettingsOpen });
+
+  const {
+    selectedIds, setSelectedIds,
+    selectionMode, setSelectionMode,
+    bulkDragSourceId,
+    showBulkDeleteConfirm, setShowBulkDeleteConfirm,
+    handleSelectTask,
+    handleToggleSelectionMode,
+    handleBulkDragStart,
+    handleBulkDragEnd,
+    handleBulkDelete,
+    handleBulkMove,
+  } = useBulkSelection({ allTasks, setAllTasks, refresh, fireCelebration });
 
   const [isLabelManageOpen, setIsLabelManageOpen] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
@@ -139,59 +148,6 @@ function App() {
     },
     [allTasks, setAllTasks, refresh, fireCelebration]
   );
-
-  // ===== 複数選択 =====
-  const handleSelectTask = useCallback((id: number) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  }, []);
-
-  const handleToggleSelectionMode = useCallback(() => {
-    setSelectionMode((v) => {
-      if (v) setSelectedIds([]);
-      return !v;
-    });
-  }, []);
-
-  const handleBulkDragStart = useCallback((taskId: number) => setBulkDragSourceId(taskId), []);
-  const handleBulkDragEnd   = useCallback(() => setBulkDragSourceId(null), []);
-
-  const handleBulkDelete = useCallback(async () => {
-    const ids = [...selectedIds];
-    setSelectedIds([]);
-    setSelectionMode(false);
-    setAllTasks((prev) => prev.filter((t) => !ids.includes(t.id)));
-    try {
-      await Promise.all(ids.map((id) => deleteTask(id)));
-    } catch {
-      refresh();
-      alert('一括削除に失敗しました。');
-    }
-  }, [selectedIds, setAllTasks, refresh]);
-
-  const handleBulkMove = useCallback(async (columnId: number) => {
-    const ids = [...selectedIds];
-    setSelectedIds([]);
-    setSelectionMode(false);
-    setBulkDragSourceId(null);
-    setAllTasks((prev) => prev.map((t) => ids.includes(t.id) ? { ...t, columnId } : t));
-    try {
-      const tasksToMove = allTasks.filter((t) => ids.includes(t.id));
-      await Promise.all(tasksToMove.map((t) => updateTask(t.id, {
-        title: t.title,
-        description: t.description ?? undefined,
-        priority: t.priority,
-        columnId,
-        dueDate: t.dueDate ?? undefined,
-        labels: t.labels,
-      })));
-      fireCelebration(columnId, ids.length);
-    } catch {
-      refresh();
-      alert('一括移動に失敗しました。');
-    }
-  }, [selectedIds, allTasks, setAllTasks, refresh, fireCelebration]);
 
   return (
     <LabelColorContext.Provider value={labelColorMap}>
