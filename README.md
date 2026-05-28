@@ -181,3 +181,12 @@ npm run dev
 | [docs/design.md](docs/design.md) | システム設計書（ER図・APIエンドポイント） |
 | [docs/database-design.md](docs/database-design.md) | データベース設計書（テーブル定義） |
 | [docs/screen-design.md](docs/screen-design.md) | 画面設計書（ワイヤーフレーム） |
+
+---
+
+## 課題提出ファイル（RaiseTech）
+
+| ファイル | 内容 |
+|----------|------|
+| [理解度チェック](docs/assignments/understanding-check.md) | ネットワーク・DB・Webアプリの仕組みに関する理解度チェック回答 |
+| [AIレビュー結果](docs/assignments/review.md) | Claude（AI）によるコード簡易レビュー |
