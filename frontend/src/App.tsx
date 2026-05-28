@@ -1,11 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useTheme, THEMES } from './hooks/useTheme';
 import { useTaskData } from './hooks/useTaskData';
 import { useCelebration } from './hooks/useCelebration';
 import { useTaskActions } from './hooks/useTaskActions';
 import { useColumnActions } from './hooks/useColumnActions';
 import { useBulkSelection } from './hooks/useBulkSelection';
-import { updateTask, reorderTasks } from './api/taskApi';
+import { useDragDrop } from './hooks/useDragDrop';
 import { LabelColorContext } from './context/LabelColorContext';
 import { SearchBar } from './components/SearchBar';
 import { Board } from './components/Board';
@@ -84,70 +84,11 @@ function App() {
     handleBulkMove,
   } = useBulkSelection({ allTasks, setAllTasks, refresh, fireCelebration });
 
+  const { handleDrop } = useDragDrop({ allTasks, setAllTasks, refresh, fireCelebration });
+
   const [isLabelManageOpen, setIsLabelManageOpen] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [isEffectSettingsOpen, setIsEffectSettingsOpen] = useState(false);
-
-  // ===== ドラッグ&ドロップ =====
-  const handleDrop = useCallback(
-    async (taskId: number, newColumnId: number, toIndex: number) => {
-      const task = allTasks.find((t) => t.id === taskId);
-      if (!task) return;
-
-      const isSameColumn = task.columnId === newColumnId;
-      const without = allTasks.filter((t) => t.id !== taskId);
-      const targetCol = without.filter((t) => t.columnId === newColumnId);
-      const sourceCol = without.filter((t) => t.columnId === task.columnId);
-      const others    = without.filter((t) => t.columnId !== newColumnId && t.columnId !== task.columnId);
-
-      let insertIndex = toIndex;
-      if (isSameColumn) {
-        const origIdx = allTasks
-          .filter((t) => t.columnId === newColumnId)
-          .findIndex((t) => t.id === taskId);
-        if (origIdx < toIndex) insertIndex = toIndex - 1;
-      }
-      insertIndex = Math.max(0, Math.min(insertIndex, targetCol.length));
-
-      const newTargetCol = [
-        ...targetCol.slice(0, insertIndex),
-        { ...task, columnId: newColumnId },
-        ...targetCol.slice(insertIndex),
-      ];
-
-      // 同一カラム: sourceCol === targetCol なので重複しないよう newTargetCol のみ使う
-      if (isSameColumn) {
-        setAllTasks([...others, ...newTargetCol]);
-      } else {
-        setAllTasks([...others, ...sourceCol, ...newTargetCol]);
-      }
-
-      if (!isSameColumn) {
-        try {
-          await updateTask(taskId, {
-            title: task.title,
-            description: task.description ?? undefined,
-            priority: task.priority,
-            columnId: newColumnId,
-            dueDate: task.dueDate ?? undefined,
-            labels: task.labels,
-          });
-          fireCelebration(newColumnId);
-        } catch {
-          refresh();
-          alert('移動に失敗しました。もう一度お試しください。');
-          return;
-        }
-      }
-
-      const reorderItems = [
-        ...newTargetCol.map((t, i) => ({ id: t.id, position: i + 1 })),
-        ...(!isSameColumn ? sourceCol.map((t, i) => ({ id: t.id, position: i + 1 })) : []),
-      ];
-      reorderTasks(reorderItems).catch(() => {});
-    },
-    [allTasks, setAllTasks, refresh, fireCelebration]
-  );
 
   return (
     <LabelColorContext.Provider value={labelColorMap}>
