@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTheme, THEMES } from './hooks/useTheme';
-import type { Task, Column, FilterState } from './types/task';
-import { LABEL_COLORS } from './types/task';
-import { fetchTasks, updateTask, deleteTask, createTask, reorderTasks } from './api/taskApi';
-import { fetchColumns, createColumn, archiveColumn, reorderColumns, fetchArchivedColumns, updateColumnColor, renameColumn, clearColumnTasks } from './api/columnApi';
+import { useTaskData } from './hooks/useTaskData';
+import type { Task } from './types/task';
+import { updateTask, deleteTask, createTask, reorderTasks } from './api/taskApi';
+import { createColumn, archiveColumn, reorderColumns, updateColumnColor, renameColumn, clearColumnTasks } from './api/columnApi';
 import { LabelColorContext } from './context/LabelColorContext';
 import { SearchBar } from './components/SearchBar';
 import { Board } from './components/Board';
@@ -22,11 +22,21 @@ import type { CelebrationLevel } from './utils/celebration';
 import styles from './App.module.css';
 
 function App() {
-  const [allTasks, setAllTasks] = useState<Task[]>([]);
-  const [columns, setColumns]   = useState<Column[]>([]);
-  const [error, setError]       = useState<string | null>(null);
-
-  const [filter, setFilter] = useState<FilterState>({ q: '', labels: [], deadline: null });
+  const {
+    allTasks, setAllTasks,
+    columns, setColumns,
+    error,
+    filter, setFilter,
+    loading,
+    refresh,
+    filteredTasks,
+    allLabels,
+    labelColorMap,
+    customLabels,
+    saveCustomLabels,
+    storedColorMap, setStoredColorMap,
+    archivedCount, setArchivedCount,
+  } = useTaskData();
 
   const { lightTheme, setLightTheme, darkMode, setDarkMode, settingsOpen, setSettingsOpen, settingsRef } = useTheme();
 
@@ -73,113 +83,9 @@ function App() {
   const [isLabelManageOpen, setIsLabelManageOpen] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [isEffectSettingsOpen, setIsEffectSettingsOpen] = useState(false);
-  const [archivedCount, setArchivedCount] = useState(0);
-
-  const [storedColorMap, setStoredColorMap] = useState<Record<string, number>>(() => {
-    try { return JSON.parse(localStorage.getItem('taskboard_label_colors') ?? '{}'); }
-    catch { return {}; }
-  });
-
   const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [newColumnName, setNewColumnName]   = useState('');
   const columnInputRef = useRef<HTMLInputElement>(null);
-
-  // ===== データ読み込み =====
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [hasLoaded, setHasLoaded]   = useState(false);
-  const loading = !hasLoaded;
-  const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([fetchTasks(), fetchColumns(), fetchArchivedColumns()])
-      .then(([tasks, cols, archived]) => {
-        if (!cancelled) {
-          setAllTasks(tasks.sort((a, b) => {
-            if (a.columnId !== b.columnId) return 0;
-            const pa = a.position ?? 9999;
-            const pb = b.position ?? 9999;
-            if (pa !== pb) return pa - pb;
-            return b.id - a.id;
-          }));
-          setColumns(cols);
-          setArchivedCount(archived.length);
-          setError(null);
-          setHasLoaded(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setError('タスクの取得に失敗しました。バックエンドが起動しているか確認してください。');
-        }
-      });
-    return () => { cancelled = true; };
-  }, [refreshKey]);
-
-  // ===== フロントエンドフィルター =====
-  const filteredTasks = useMemo(() => {
-    const today = new Date().toDateString();
-    const todayDate = new Date(today);
-    const weekLater = new Date(todayDate);
-    weekLater.setDate(weekLater.getDate() + 7);
-
-    return allTasks.filter((t) => {
-      if (filter.q && !t.title.toLowerCase().includes(filter.q.toLowerCase())) return false;
-      if (filter.labels.length > 0 && !filter.labels.some((l) => t.labels.includes(l))) return false;
-      if (filter.deadline) {
-        if (!t.dueDate) return false;
-        const due = new Date(t.dueDate);
-        if (filter.deadline === 'overdue') return due < todayDate;
-        if (filter.deadline === 'today')   return t.dueDate === new Date().toISOString().slice(0, 10);
-        if (filter.deadline === 'week')    return due >= todayDate && due <= weekLater;
-      }
-      return true;
-    });
-  }, [allTasks, filter]);
-
-  // カスタムラベル管理
-  const [customLabels, setCustomLabels] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('taskboard_custom_labels');
-      return saved ? JSON.parse(saved) : [];
-    } catch { return []; }
-  });
-
-  const saveCustomLabels = (labels: string[]) => {
-    setCustomLabels(labels);
-    localStorage.setItem('taskboard_custom_labels', JSON.stringify(labels));
-  };
-
-  const allLabels = useMemo(() => {
-    const set = new Set<string>();
-    allTasks.forEach((t) => t.labels.forEach((l) => set.add(l)));
-    customLabels.forEach((l) => set.add(l));
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'ja'));
-  }, [allTasks, customLabels]);
-
-  const labelColorMap = useMemo(() => {
-    const usedIndices = new Set(Object.values(storedColorMap));
-    const result = { ...storedColorMap };
-    let nextIdx = 0;
-    for (const label of allLabels) {
-      if (result[label] === undefined) {
-        let searched = 0;
-        while (usedIndices.has(nextIdx % LABEL_COLORS.length) && searched < LABEL_COLORS.length) {
-          nextIdx++;
-          searched++;
-        }
-        const assignedIdx = nextIdx % LABEL_COLORS.length;
-        result[label] = assignedIdx;
-        usedIndices.add(assignedIdx);
-        nextIdx++;
-      }
-    }
-    return result;
-  }, [allLabels, storedColorMap]);
-
-  useEffect(() => {
-    localStorage.setItem('taskboard_label_colors', JSON.stringify(labelColorMap));
-  }, [labelColorMap]);
 
   // ===== 完了演出 =====
   const fireCelebration = useCallback((newColumnId: number, count = 1) => {
@@ -261,7 +167,7 @@ function App() {
       ];
       reorderTasks(reorderItems).catch(() => {});
     },
-    [allTasks, refresh, fireCelebration]
+    [allTasks, setAllTasks, refresh, fireCelebration]
   );
 
   // ===== タスク登録・更新 =====
@@ -275,7 +181,7 @@ function App() {
   const handleCreated = useCallback(() => {
     setFilter((prev) => ({ ...prev, deadline: null }));
     refresh();
-  }, [refresh]);
+  }, [refresh, setFilter]);
 
   const handleUpdated = () => refresh();
   const handleEditClose = () => setEditingTask(null);
@@ -289,7 +195,7 @@ function App() {
       refresh();
       alert('削除に失敗しました。もう一度お試しください。');
     }
-  }, [refresh]);
+  }, [refresh, setAllTasks]);
 
   // ===== タスク複製 (B-02) =====
   const handleDuplicate = useCallback(async (task: Task) => {
@@ -389,7 +295,7 @@ function App() {
       refresh();
       alert('リストの並び替えに失敗しました。');
     }
-  }, [columns, refresh]);
+  }, [columns, setColumns, refresh]);
 
   // ===== カラムアーカイブ =====
   const handleDeleteColumn = useCallback(async (columnId: number) => {
@@ -401,7 +307,7 @@ function App() {
       refresh();
       alert('アーカイブに失敗しました。');
     }
-  }, [refresh]);
+  }, [refresh, setColumns, setArchivedCount]);
 
   // ===== 複数選択 =====
   const handleSelectTask = useCallback((id: number) => {
@@ -431,7 +337,7 @@ function App() {
       refresh();
       alert('一括削除に失敗しました。');
     }
-  }, [selectedIds, refresh]);
+  }, [selectedIds, setAllTasks, refresh]);
 
   const handleBulkMove = useCallback(async (columnId: number) => {
     const ids = [...selectedIds];
@@ -454,7 +360,7 @@ function App() {
       refresh();
       alert('一括移動に失敗しました。');
     }
-  }, [selectedIds, allTasks, refresh, fireCelebration]);
+  }, [selectedIds, allTasks, setAllTasks, refresh, fireCelebration]);
 
   // ===== カラムカラー変更 =====
   const handleColumnColorChange = useCallback(async (columnId: number, color: string) => {
@@ -464,7 +370,7 @@ function App() {
     } catch {
       refresh();
     }
-  }, [refresh]);
+  }, [refresh, setColumns]);
 
   // ===== カードタイトルのインライン編集 =====
   const handleInlineEditTask = useCallback(async (taskId: number, newTitle: string) => {
@@ -483,7 +389,7 @@ function App() {
     } catch {
       refresh();
     }
-  }, [allTasks, refresh]);
+  }, [allTasks, setAllTasks, refresh]);
 
   // ===== カラム名変更 =====
   const handleRenameColumn = useCallback(async (columnId: number, name: string) => {
@@ -493,7 +399,7 @@ function App() {
     } catch {
       refresh();
     }
-  }, [refresh]);
+  }, [refresh, setColumns]);
 
   // ===== カラム内タスク一括削除 =====
   const handleClearColumn = useCallback(async (columnId: number) => {
@@ -503,7 +409,7 @@ function App() {
     } catch {
       refresh();
     }
-  }, [refresh]);
+  }, [refresh, setAllTasks]);
 
   // ===== 演出設定 =====
   const handleToggleCelebration = useCallback(() => {
