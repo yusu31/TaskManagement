@@ -1,10 +1,10 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import { useTheme, THEMES } from './hooks/useTheme';
 import { useTaskData } from './hooks/useTaskData';
 import { useCelebration } from './hooks/useCelebration';
-import type { Task } from './types/task';
-import { updateTask, deleteTask, createTask, reorderTasks } from './api/taskApi';
-import { createColumn, archiveColumn, reorderColumns, updateColumnColor, renameColumn, clearColumnTasks } from './api/columnApi';
+import { useTaskActions } from './hooks/useTaskActions';
+import { useColumnActions } from './hooks/useColumnActions';
+import { updateTask, reorderTasks } from './api/taskApi';
 import { LabelColorContext } from './context/LabelColorContext';
 import { SearchBar } from './components/SearchBar';
 import { Board } from './components/Board';
@@ -55,15 +55,29 @@ function App() {
     handleSetResetDays,
   } = useCelebration({ columns });
 
-  const [addingColumnId, setAddingColumnId] = useState<number | null>(null);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const {
+    addingColumnId,
+    isCreateModalOpen, setIsCreateModalOpen,
+    editingTask,
+    handleAddTask, handleEdit, handleEditClose,
+    handleCreated, handleUpdated,
+    handleDelete, handleDuplicate, handleInlineEditTask,
+  } = useTaskActions({ allTasks, setAllTasks, refresh, setFilter });
+
+  const {
+    isAddingColumn,
+    newColumnName, setNewColumnName,
+    columnInputRef,
+    handleOpenAddColumn, handleCancelAddColumn,
+    handleConfirmAddColumn, handleColumnInputKeyDown,
+    handleExportJson,
+    handleColumnReorder, handleDeleteColumn,
+    handleColumnColorChange, handleRenameColumn, handleClearColumn,
+  } = useColumnActions({ columns, setColumns, allTasks, setAllTasks, refresh, setArchivedCount, setSettingsOpen });
+
   const [isLabelManageOpen, setIsLabelManageOpen] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [isEffectSettingsOpen, setIsEffectSettingsOpen] = useState(false);
-  const [isAddingColumn, setIsAddingColumn] = useState(false);
-  const [newColumnName, setNewColumnName]   = useState('');
-  const columnInputRef = useRef<HTMLInputElement>(null);
 
   // ===== ドラッグ&ドロップ =====
   const handleDrop = useCallback(
@@ -126,145 +140,6 @@ function App() {
     [allTasks, setAllTasks, refresh, fireCelebration]
   );
 
-  // ===== タスク登録・更新 =====
-  const handleAddTask = (columnId: number) => {
-    setAddingColumnId(columnId);
-    setIsCreateModalOpen(true);
-  };
-
-  const handleEdit = (task: Task) => setEditingTask(task);
-
-  const handleCreated = useCallback(() => {
-    setFilter((prev) => ({ ...prev, deadline: null }));
-    refresh();
-  }, [refresh, setFilter]);
-
-  const handleUpdated = () => refresh();
-  const handleEditClose = () => setEditingTask(null);
-
-  // ===== タスク削除 =====
-  const handleDelete = useCallback(async (id: number) => {
-    setAllTasks((prev) => prev.filter((t) => t.id !== id));
-    try {
-      await deleteTask(id);
-    } catch {
-      refresh();
-      alert('削除に失敗しました。もう一度お試しください。');
-    }
-  }, [refresh, setAllTasks]);
-
-  // ===== タスク複製 (B-02) =====
-  const handleDuplicate = useCallback(async (task: Task) => {
-    try {
-      await createTask({
-        title: `${task.title} (コピー)`,
-        description: task.description ?? undefined,
-        priority: task.priority,
-        columnId: task.columnId,
-        dueDate: task.dueDate ?? undefined,
-        labels: task.labels,
-      });
-      refresh();
-    } catch {
-      alert('複製に失敗しました。');
-    }
-  }, [refresh]);
-
-  // ===== バックアップ (A-04) =====
-  const handleExportJson = useCallback(() => {
-    const data = {
-      exportedAt: new Date().toISOString(),
-      columns: columns.map((col) => ({
-        ...col,
-        tasks: allTasks.filter((t) => t.columnId === col.id),
-      })),
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `taskboard-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setSettingsOpen(false);
-  }, [allTasks, columns, setSettingsOpen]);
-
-  // ===== カラム追加 =====
-  const handleOpenAddColumn = () => {
-    setIsAddingColumn(true);
-    setNewColumnName('');
-    setTimeout(() => columnInputRef.current?.focus(), 50);
-  };
-
-  const handleCancelAddColumn = () => {
-    setIsAddingColumn(false);
-    setNewColumnName('');
-  };
-
-  const handleConfirmAddColumn = async () => {
-    if (!newColumnName.trim()) return;
-    try {
-      await createColumn(newColumnName.trim());
-      refresh();
-    } catch {
-      alert('リストの追加に失敗しました。');
-    }
-    handleCancelAddColumn();
-  };
-
-  const handleColumnInputKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') handleConfirmAddColumn();
-    if (e.key === 'Escape') handleCancelAddColumn();
-  };
-
-  // ===== カラム並び替え =====
-  const handleColumnReorder = useCallback(async (columnId: number, toIndex: number) => {
-    const fromIndex = columns.findIndex((c) => c.id === columnId);
-    if (fromIndex === -1) return;
-
-    setColumns((prev) => {
-      const without = prev.filter((c) => c.id !== columnId);
-      const col = prev[fromIndex];
-      let insertIndex = toIndex;
-      if (fromIndex < toIndex) insertIndex = toIndex - 1;
-      insertIndex = Math.max(0, Math.min(insertIndex, without.length));
-      return [
-        ...without.slice(0, insertIndex),
-        col,
-        ...without.slice(insertIndex),
-      ];
-    });
-
-    try {
-      const updated = columns.filter((c) => c.id !== columnId);
-      const col = columns[fromIndex];
-      let insertIndex = toIndex;
-      if (fromIndex < toIndex) insertIndex = toIndex - 1;
-      insertIndex = Math.max(0, Math.min(insertIndex, updated.length));
-      const reordered = [
-        ...updated.slice(0, insertIndex),
-        col,
-        ...updated.slice(insertIndex),
-      ];
-      await reorderColumns(reordered.map((c, i) => ({ id: c.id, position: i + 1 })));
-    } catch {
-      refresh();
-      alert('リストの並び替えに失敗しました。');
-    }
-  }, [columns, setColumns, refresh]);
-
-  // ===== カラムアーカイブ =====
-  const handleDeleteColumn = useCallback(async (columnId: number) => {
-    setColumns((prev) => prev.filter((c) => c.id !== columnId));
-    try {
-      await archiveColumn(columnId);
-      setArchivedCount((n) => n + 1);
-    } catch {
-      refresh();
-      alert('アーカイブに失敗しました。');
-    }
-  }, [refresh, setColumns, setArchivedCount]);
-
   // ===== 複数選択 =====
   const handleSelectTask = useCallback((id: number) => {
     setSelectedIds((prev) =>
@@ -317,55 +192,6 @@ function App() {
       alert('一括移動に失敗しました。');
     }
   }, [selectedIds, allTasks, setAllTasks, refresh, fireCelebration]);
-
-  // ===== カラムカラー変更 =====
-  const handleColumnColorChange = useCallback(async (columnId: number, color: string) => {
-    setColumns((prev) => prev.map((c) => c.id === columnId ? { ...c, accentColor: color } : c));
-    try {
-      await updateColumnColor(columnId, color);
-    } catch {
-      refresh();
-    }
-  }, [refresh, setColumns]);
-
-  // ===== カードタイトルのインライン編集 =====
-  const handleInlineEditTask = useCallback(async (taskId: number, newTitle: string) => {
-    const task = allTasks.find((t) => t.id === taskId);
-    if (!task) return;
-    setAllTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, title: newTitle } : t));
-    try {
-      await updateTask(taskId, {
-        title: newTitle,
-        description: task.description ?? undefined,
-        priority: task.priority,
-        columnId: task.columnId,
-        dueDate: task.dueDate ?? undefined,
-        labels: task.labels,
-      });
-    } catch {
-      refresh();
-    }
-  }, [allTasks, setAllTasks, refresh]);
-
-  // ===== カラム名変更 =====
-  const handleRenameColumn = useCallback(async (columnId: number, name: string) => {
-    setColumns((prev) => prev.map((c) => c.id === columnId ? { ...c, name } : c));
-    try {
-      await renameColumn(columnId, name);
-    } catch {
-      refresh();
-    }
-  }, [refresh, setColumns]);
-
-  // ===== カラム内タスク一括削除 =====
-  const handleClearColumn = useCallback(async (columnId: number) => {
-    setAllTasks((prev) => prev.filter((t) => t.columnId !== columnId));
-    try {
-      await clearColumnTasks(columnId);
-    } catch {
-      refresh();
-    }
-  }, [refresh, setAllTasks]);
 
   return (
     <LabelColorContext.Provider value={labelColorMap}>
