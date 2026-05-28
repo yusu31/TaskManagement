@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useTheme, THEMES } from './hooks/useTheme';
 import type { Task, Column, FilterState } from './types/task';
 import { LABEL_COLORS } from './types/task';
 import { fetchTasks, updateTask, deleteTask, createTask, reorderTasks } from './api/taskApi';
@@ -20,23 +21,6 @@ import { getCompletionCount, incrementCompletionCount, resetCompletionCount, get
 import type { CelebrationLevel } from './utils/celebration';
 import styles from './App.module.css';
 
-type ThemeKey =
-  | 'rose' | 'blossom' | 'honey' | 'sunset' | 'sky'
-  | 'fog' | 'periwinkle' | 'wisteria' | 'sage' | 'seafoam';
-
-const THEMES: { key: ThemeKey; color: string; label: string }[] = [
-  { key: 'rose',       color: '#e49aab', label: 'ローズ' },
-  { key: 'blossom',    color: '#d898b0', label: 'ブロッサム' },
-  { key: 'honey',      color: '#f5b994', label: 'ハニー' },
-  { key: 'sunset',     color: '#ee9c6a', label: 'サンセット' },
-  { key: 'sky',        color: '#7bbce0', label: 'スカイ' },
-  { key: 'fog',        color: '#8aa8b8', label: 'フォグ' },
-  { key: 'periwinkle', color: '#7a92f8', label: 'ペリウィンクル' },
-  { key: 'wisteria',   color: '#a0a8f0', label: 'ウィステリア' },
-  { key: 'sage',       color: '#5aaa96', label: 'セージ' },
-  { key: 'seafoam',    color: '#88c8b8', label: 'シーフォーム' },
-];
-
 function App() {
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [columns, setColumns]   = useState<Column[]>([]);
@@ -44,14 +28,7 @@ function App() {
 
   const [filter, setFilter] = useState<FilterState>({ q: '', labels: [], deadline: null });
 
-  const [lightTheme, setLightTheme] = useState<ThemeKey>(
-    () => (localStorage.getItem('taskboard_theme') as ThemeKey) ?? 'rose'
-  );
-  const [darkMode, setDarkMode] = useState(
-    () => localStorage.getItem('taskboard_dark') === 'true'
-  );
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsRef = useRef<HTMLDivElement>(null);
+  const { lightTheme, setLightTheme, darkMode, setDarkMode, settingsOpen, setSettingsOpen, settingsRef } = useTheme();
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -106,26 +83,6 @@ function App() {
   const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [newColumnName, setNewColumnName]   = useState('');
   const columnInputRef = useRef<HTMLInputElement>(null);
-
-  // ===== テーマ適用 =====
-  useEffect(() => {
-    const effectiveTheme = darkMode ? 'midnight' : lightTheme;
-    document.documentElement.setAttribute('data-theme', effectiveTheme);
-    localStorage.setItem('taskboard_theme', lightTheme);
-    localStorage.setItem('taskboard_dark', String(darkMode));
-  }, [lightTheme, darkMode]);
-
-  // 設定ドロップダウンを外クリックで閉じる
-  useEffect(() => {
-    if (!settingsOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
-        setSettingsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [settingsOpen]);
 
   // ===== データ読み込み =====
   const [refreshKey, setRefreshKey] = useState(0);
@@ -368,7 +325,7 @@ function App() {
     a.click();
     URL.revokeObjectURL(url);
     setSettingsOpen(false);
-  }, [allTasks, columns]);
+  }, [allTasks, columns, setSettingsOpen]);
 
   // ===== カラム追加 =====
   const handleOpenAddColumn = () => {
