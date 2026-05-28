@@ -114,6 +114,8 @@ npm run dev
 TaskManagement/
 ├── backend/          # Spring Boot アプリケーション
 ├── frontend/         # Vite + React + TypeScript
+│   └── src/
+│       └── hooks/    # カスタムフック（useTaskData / useTaskActions 等）
 ├── docs/             # ドキュメント類
 ├── prototype/        # HTML/CSS/JS プロトタイプ
 ├── docker-compose.yml
