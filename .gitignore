@@ -7,3 +7,6 @@
 
 # Vite キャッシュ
 frontend/.vite/
+
+# スクリーンショットスクリプトの依存関係
+scripts/node_modules/
