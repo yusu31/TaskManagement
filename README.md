@@ -19,6 +19,18 @@ RaiseTech の課題として作成している、カンバン形式のタスク�
 
 ![ダークモード](docs/assets/screenshots/dark-mode.png)
 
+### 集中力スコア（天気 API 連携）
+
+> 気象データからその日の集中しやすさをリアルタイムで予測してヘッダーに表示します。
+
+![集中力スコア](docs/assets/screenshots/focus-score.png)
+
+### タスク完了アニメーション
+
+> タスクを完了カラムへ移動するたびに達成エフェクトが発動。10回達成で花火が全画面に打ち上がります🎆
+
+![タスク完了アニメーション](docs/assets/screenshots/task-complete.gif)
+
 ---
 
 ## 技術スタック
