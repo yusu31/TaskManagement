@@ -5,7 +5,7 @@
 | 項目 | 内容 |
 |------|------|
 | 作成日 | 2026-05-08 |
-| バージョン | 1.6 |
+| バージョン | 1.7 |
 | 作成者 | yusu |
 | ステータス | 更新中 |
 
@@ -22,6 +22,7 @@
 | 1.4 | 2026-05-08 | yusu | ワイヤーフレームを追加 |
 | 1.5 | 2026-05-18 | yusu | 技術スタック・制約・非機能要件を実装に合わせて更新 |
 | 1.6 | 2026-05-26 | yusu | 達成エフェクト機能を追加（F-12〜F-14） |
+| 1.7 | 2026-06-06 | yusu | インフラ構成（AWS・Terraform）を追加 |
 
 ---
 
@@ -43,7 +44,10 @@ Trelloを参考にした、カンバン形式のタスク管理Webアプリを�
 ### 前提条件
 
 - 開発環境は Windows PC + Cursor / Claude Code エディタとする
-- バックエンドは Spring Boot (Java)、データベースは PostgreSQL（Docker）を使用する
+- バックエンドは Spring Boot (Java)、データベースは PostgreSQL を使用する
+  - ローカル開発: Docker（`docker-compose up -d`）
+  - 本番環境: AWS RDS（マネージド PostgreSQL）
+- 本番環境は AWS（EC2・RDS・VPC）に Terraform でデプロイする
 
 ### 制約事項
 
@@ -226,8 +230,10 @@ stateDiagram-v2
 | レスポンシブ対応 | 対応しない（PCのみ） |
 | ユーザー認証 | なし（ログイン機能は作らない） |
 | 複数人利用 | 対応しない（作成者本人のみ） |
-| データ永続化 | PostgreSQL（Spring Boot API経由） |
-| 通信 | フロントエンド（React）→ バックエンド（Spring Boot）→ DB（PostgreSQL） |
+| データ永続化 | PostgreSQL（Spring Boot API経由）。本番は AWS RDS |
+| 通信（ローカル） | React（port 5173）→ Spring Boot（port 8080）→ PostgreSQL（port 5432） |
+| 通信（本番） | ブラウザ → nginx（port 80）→ Spring Boot → RDS |
+| ホスティング | AWS EC2（ap-northeast-1 東京リージョン） |
 | UI・デザイン | 継続して使いたいと思えるUIを重視する |
 
 ---
@@ -409,7 +415,15 @@ graph TD
 | フレームワーク | Spring Boot | Java REST APIの業界標準 |
 | ORM | Spring Data JPA (Hibernate) | SQLを最小限に抑えてDBを操作できる |
 | データベース | PostgreSQL | 業界標準のリレーショナルDB。無料で実績が豊富 |
-| コンテナ | Docker | DBの環境を簡単に再現できる |
+| コンテナ | Docker | ローカル開発環境のDB起動に使用 |
+
+### インフラ・デプロイ
+
+| カテゴリ | 使用技術 | 選定理由 |
+|----------|----------|----------|
+| クラウド | AWS | 国内シェアNo.1。転職市場での需要が最も高い |
+| IaC | Terraform | インフラをコードで管理。再現性・履歴管理が向上する |
+| Webサーバー | nginx | 静的ファイル配信と API プロキシを兼任 |
 
 ### 共通
 
@@ -420,7 +434,13 @@ graph TD
 
 ---
 
-## 10. データ設計
+## 10. インフラ構成
+
+AWS 構成図・使用サービス・ネットワーク構成・セキュリティ設定は [docs/infrastructure.md](./infrastructure.md) を参照。
+
+---
+
+## 11. データ設計
 
 ER図・テーブル定義・APIエンドポイント設計は [docs/design.md](./design.md) を参照。
 
@@ -436,7 +456,7 @@ ER図・テーブル定義・APIエンドポイント設計は [docs/design.md](
 
 ---
 
-## 11. リスクと対策
+## 12. リスクと対策
 
 | # | リスク | 影響 | 対策 |
 |---|--------|------|------|
@@ -445,7 +465,7 @@ ER図・テーブル定義・APIエンドポイント設計は [docs/design.md](
 
 ---
 
-## 12. 開発フェーズとスケジュール
+## 13. 開発フェーズとスケジュール
 
 | フェーズ | 内容 | 目標 |
 |----------|------|------|

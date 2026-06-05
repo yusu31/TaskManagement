@@ -10,3 +10,14 @@ frontend/.vite/
 
 # スクリーンショットスクリプトの依存関係
 scripts/node_modules/
+
+# 本番設定（パスワード含む）
+backend/src/main/resources/application-prod.yml
+
+# Terraform
+terraform/terraform.tfvars
+terraform/.terraform/
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/app-key
+terraform/app-key.pub

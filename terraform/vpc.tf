@@ -1,0 +1,86 @@
+# =====================================================
+# VPC (Virtual Private Cloud)
+# AWS 上に自分専用の仮想ネットワークを作る。
+# EC2 はパブリックサブネット、RDS はプライベートサブネットに配置。
+# NAT Gateway（月$32）は使わない。
+# =====================================================
+
+resource "aws_vpc" "main" {
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_hostnames = true
+  enable_dns_support   = true
+
+  tags = {
+    Name    = "${var.project_name}-vpc"
+    Project = var.project_name
+  }
+}
+
+# インターネットゲートウェイ - VPC からインターネットへの出入り口
+resource "aws_internet_gateway" "main" {
+  vpc_id = aws_vpc.main.id
+
+  tags = {
+    Name    = "${var.project_name}-igw"
+    Project = var.project_name
+  }
+}
+
+# パブリックサブネット（AZ-a）- EC2 を配置
+resource "aws_subnet" "public" {
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = "10.0.1.0/24"
+  availability_zone       = "${var.aws_region}a"
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name    = "${var.project_name}-public-subnet"
+    Project = var.project_name
+  }
+}
+
+# ルートテーブル - インターネットへの通信は IGW 経由
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.main.id
+  }
+
+  tags = {
+    Name    = "${var.project_name}-public-rt"
+    Project = var.project_name
+  }
+}
+
+# ルートテーブルをパブリックサブネットに紐付け
+resource "aws_route_table_association" "public" {
+  subnet_id      = aws_subnet.public.id
+  route_table_id = aws_route_table.public.id
+}
+
+# プライベートサブネット1（AZ-a）- RDS 用
+# AWS の仕様で RDS サブネットグループは 2つの異なる AZ が必要
+resource "aws_subnet" "private_1" {
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = "10.0.2.0/24"
+  availability_zone = "${var.aws_region}a"
+
+  tags = {
+    Name    = "${var.project_name}-private-subnet-1"
+    Project = var.project_name
+  }
+}
+
+# プライベートサブネット2（AZ-c）- RDS 用（2AZ 要件のため）
+resource "aws_subnet" "private_2" {
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = "10.0.3.0/24"
+  availability_zone = "${var.aws_region}c"
+
+  tags = {
+    Name    = "${var.project_name}-private-subnet-2"
+    Project = var.project_name
+  }
+}

@@ -50,7 +50,9 @@ RaiseTech の課題として作成している、カンバン形式のタスク�
 | ビルドツール | Gradle | 8 |
 | ORM | Spring Data JPA + Hibernate | Spring Boot 付属 |
 | API 仕様書 | SpringDoc OpenAPI (Swagger) | 2.8.8 |
-| データベース | PostgreSQL | 17 (Docker) |
+| データベース | PostgreSQL | 17 |
+| インフラ | AWS（EC2・RDS・VPC） | ap-northeast-1（東京）|
+| IaC | Terraform | 1.15.5 |
 | バージョン管理 | Git / GitHub | — |
 
 ---
@@ -63,6 +65,7 @@ TaskManagement/
 ├── frontend/         # Vite + React + TypeScript（ポート 5173）
 │   └── src/
 │       └── hooks/    # カスタムフック（useTaskData / useTaskActions 等）
+├── terraform/        # Terraform によるインフラ定義（VPC・EC2・RDS 等）
 ├── docs/             # 各種設計・要件ドキュメント
 ├── prototype/        # HTML/CSS/JS プロトタイプ
 ├── docker-compose.yml
@@ -211,6 +214,7 @@ npm run dev
 | [docs/design.md](docs/design.md) | システム設計書（ER図・APIエンドポイント） |
 | [docs/database-design.md](docs/database-design.md) | データベース設計書（テーブル定義） |
 | [docs/screen-design.md](docs/screen-design.md) | 画面設計書（ワイヤーフレーム） |
+| [docs/infrastructure.md](docs/infrastructure.md) | インフラ構成（AWS 構成図・サービス説明・Terraform 構成） |
 
 ---
 
