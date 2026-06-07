@@ -93,13 +93,19 @@ export function FocusScore() {
             <span className={styles.city}>📍 {cityName}</span>
           )}
           {!isRealLocation && (
-            <button
-              className={styles.locationBtn}
-              onClick={handleRetry}
-              title="現在地を取得する"
-            >
-              📍 現在地を使用する
-            </button>
+            window.isSecureContext ? (
+              <button
+                className={styles.locationBtn}
+                onClick={handleRetry}
+                title="現在地を取得する"
+              >
+                📍 現在地を使用する
+              </button>
+            ) : (
+              <span className={styles.locationBtn} style={{ cursor: 'default', opacity: 0.6 }}>
+                📍 東京（デフォルト）
+              </span>
+            )
           )}
         </div>
         <div className={styles.barWrap}>
