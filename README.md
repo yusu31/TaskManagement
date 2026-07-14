@@ -1,5 +1,17 @@
 # TaskManagement — Trello風カンバンアプリ
 
+## ローカルで開く
+
+```bash
+git clone https://github.com/yusu31/TaskManagement.git
+cd TaskManagement
+./start.sh --setup   # 初回のみ（依存インストール込み）
+```
+
+起動後は [http://localhost:5173](http://localhost:5173) を開いてください（バックエンド API は `http://localhost:8080`）。
+
+---
+
 RaiseTech の課題として作成している、カンバン形式のタスク管理 Web アプリです。  
 カードをカラム間でドラッグ&ドロップすることで、タスクの進捗を視覚的に管理できます。
 
